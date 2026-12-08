@@ -1,4 +1,6 @@
-# ruleseverything
+# Ruleseverything
+
+*Rewrite every skill as rules for every LLM.* Come nel meme "Rewrite Everything in Rust": qui si riscrive ogni skill nel formato di ogni LLM.
 
 **Sito:** https://simonediroma.github.io/Rulesevwrything/
 

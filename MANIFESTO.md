@@ -1,5 +1,11 @@
 # Manifesto di Ruleseverything
 
+*Rewrite every skill as rules for every LLM.*
+
+## Il nome
+
+"-everything" va letto come nel meme *"Rewrite Everything in Rust"*: **riscrivere** qualsiasi cosa in un altro formato. Non come nelle raccolte "everything-claude-code", che *accumulano*. Ruleseverything trasforma: ogni skill riscritta in regole per ogni LLM.
+
 ## Origine
 
 Il concetto nasce nel [Constructive Demolition Protocol](https://github.com/simonediroma/cdp) (CDP), in `cdp-foundations.md` §F6 e nella lezione 06 del minicorso: **il manifesto come punch card**. Il manifesto CDP è un set di istruzioni autosufficiente. Se lo dai a un LLM abbastanza capace, quell'LLM esegue il protocollo, come una scheda perforata faceva girare lo stesso programma su qualsiasi macchina compatibile.
