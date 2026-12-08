@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""ruleseverything — perfora una skill di Claude (SKILL.md + file) in "punch card": regole/istruzioni
+"""plugeverything — perfora una skill di Claude (SKILL.md + file) in "punch card": regole/istruzioni
 per altri LLM e tool di AI coding.
 
 Uso:
-  python ruleseverything.py PERCORSO_SKILL [PERCORSO_SKILL ...] -o out/ [-t cursor,copilot,...]
+  python plugeverything.py PERCORSO_SKILL [PERCORSO_SKILL ...] -o out/ [-t cursor,copilot,...]
 
 PERCORSO_SKILL può essere: una cartella con SKILL.md, un file SKILL.md, un .zip/.skill,
 una cartella che contiene più skill (vengono convertite tutte), oppure un repo GitHub
@@ -351,7 +351,7 @@ TARGETS = {
 def main(argv=None):
     ap = argparse.ArgumentParser(description="Converte skill di Claude in regole per altri LLM/tool.")
     ap.add_argument("paths", nargs="*", type=Path, help="cartelle, SKILL.md, .zip o gh:owner/repo")
-    ap.add_argument("-o", "--out", type=Path, default=Path("ruleseverything-out"))
+    ap.add_argument("-o", "--out", type=Path, default=Path("plugeverything-out"))
     ap.add_argument("-t", "--targets", default="all", help="lista separata da virgole oppure 'all'")
     ap.add_argument("--zip", action="store_true", help="crea anche un archivio .zip dell'output")
     ap.add_argument("--list", action="store_true", help="mostra i target")
