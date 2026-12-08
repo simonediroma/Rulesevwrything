@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ruleseverything</title>
+<meta name="claude:search" content="Ruleseverything trasforma le skill di Claude (SKILL.md con frontmatter e file di supporto) in punch card, cioè regole e istruzioni per altri strumenti AI: Cursor .mdc, GitHub Copilot instructions, Windsurf, Cline, AGENTS.md, GEMINI.md, istruzioni ChatGPT e system prompt. Si parte da un repository GitHub pubblico, da una cartella o da un SKILL.md incollato. Ogni skill riceve una classe di fedeltà a, b o c. Interfaccia a pannelli grigio alluminio con accento arancione.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;700&family=Geist+Mono&display=swap" rel="stylesheet">
+<style>
+/* VOICE work tool, precise and quiet
+   IDEA a card reader: a deck of skills goes in, punched cards for every machine come out
+   PICTURE the live deck: skill list with fidelity class, then the output tree with the selected card open
+   COLOUR aluminium ground, black ink, orange #ff4f00 pointer; fidelity a/b/c in green, amber, red
+   TYPE Geist 500 + Geist, Geist Mono for files
+   LAYOUT laptop: source + deck 40% | output 60%; phone: title, output, source stacked */
+:root{color-scheme:light dark;--bg:light-dark(#e9eaec,#141517);--panel:light-dark(#f7f7f8,#1d1f22);--ink:light-dark(#111214,#ececee);--mut:light-dark(#5b5f66,#9a9ea6);--line:light-dark(#cfd2d6,#30333a);--acc:#ff4f00;--accink:light-dark(#c43c00,#ff7a3d);--fa:light-dark(#0f7a3e,#4cc283);--fb:light-dark(#9a6500,#e3b04b);--fc:light-dark(#b3261e,#ff7b72)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Geist,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3vw,40px) max(4vw,16px)}
+header{display:flex;flex-wrap:wrap;gap:12px 32px;align-items:end;justify-content:space-between;max-width:1400px;margin:auto}
+h1{font-weight:700;font-size:clamp(32px,4vw,46px);line-height:1.05;letter-spacing:-.02em;margin:0;text-wrap:balance}
+header p{margin:6px 0 0;color:var(--mut);max-width:64ch}
+.meter{display:flex;gap:20px;font-variant-numeric:tabular-nums}
+.meter b{display:block;font-size:30px;line-height:1;font-weight:500}
+.meter span{font-size:13px;color:var(--mut)}
+main{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,6fr);gap:20px;max-width:1400px;margin:auto;padding:0 max(4vw,16px) 40px}
+.col{display:grid;gap:20px;align-content:start}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px}
+h2{font-size:18px;font-weight:500;margin:0 0 10px}
+label{font-size:14px;color:var(--mut)}
+input[type=text]{width:100%;font:16px Geist,sans-serif;min-height:44px;padding:0 12px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+textarea{width:100%;min-height:200px;font:13px/1.5 "Geist Mono",ui-monospace,monospace;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:12px;resize:vertical}
+textarea:focus,button:focus-visible,input:focus-visible,.btn:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+button,.btn{font:500 15px Geist,sans-serif;min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+button:hover,.btn:hover{border-color:var(--ink)}
+button.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button:disabled{opacity:.5;cursor:wait}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:12px;overflow-x:auto}
+.tabs button{border:0;border-bottom:2px solid transparent;border-radius:0;background:none;padding:0 12px}
+.tabs button[aria-selected=true]{border-bottom-color:var(--acc)}
+.pane[hidden]{display:none}
+.drop{border:1.5px dashed var(--line);border-radius:8px;padding:14px;font-size:14px;color:var(--mut);text-align:center}
+.drop.on{border-color:var(--acc);color:var(--ink)}
+.deck{list-style:none;margin:0;padding:0;display:grid;gap:6px;max-height:420px;overflow:auto}
+.deck li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 10px;align-items:start;padding:8px 10px;border:1px solid var(--line);border-radius:8px}
+.deck input{accent-color:var(--acc);width:18px;height:18px;margin-top:3px}
+.deck .nm{font-weight:500;overflow-wrap:anywhere}
+.deck .why{grid-column:2/4;font-size:13px;color:var(--mut)}
+.fid{font:500 13px "Geist Mono",monospace;padding:2px 8px;border-radius:99px;border:1.5px solid currentColor;white-space:nowrap}
+.fa{color:var(--fa)}.fb{color:var(--fb)}.fc{color:var(--fc)}
+.tg{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px}
+.tg label{display:flex;gap:8px;align-items:center;color:var(--ink);font-size:14px;min-height:36px;padding:0 10px;border:1px solid var(--line);border-radius:8px;cursor:pointer}
+.tg input{accent-color:var(--acc);width:18px;height:18px}
+.out{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:14px;align-items:start}
+.tree{list-style:none;margin:0;padding:0;font:13px/1.4 "Geist Mono",monospace;max-height:620px;overflow:auto}
+.tree li{padding:7px 10px;border-radius:6px;cursor:pointer;overflow-wrap:anywhere;border-left:3px solid transparent}
+.tree li.g{cursor:default;color:var(--mut);font-family:Geist,sans-serif;font-size:13px;padding-top:12px}
+.tree li.f:hover{background:var(--bg)}
+.tree li.sel{background:var(--bg);border-left-color:var(--acc)}
+.tree small{color:var(--mut)}
+.prev{border:1px solid var(--line);border-radius:8px;background:var(--bg);display:flex;flex-direction:column;max-height:660px}
+.prev .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;padding:8px 8px 8px 12px;border-bottom:1px solid var(--line)}
+.prev code{font:13px "Geist Mono",monospace;overflow-wrap:anywhere}
+.prev pre{margin:0;padding:12px;overflow:auto;font:12.5px/1.5 "Geist Mono",monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+.warn{margin:12px 0 0;padding:0;list-style:none;font-size:14px;max-height:220px;overflow:auto}
+.warn li{padding:6px 10px;border-left:3px solid var(--acc);background:color-mix(in srgb,var(--acc) 9%,transparent);margin-top:6px;border-radius:0 6px 6px 0}
+.note{font-size:13px;color:var(--mut);margin:8px 0 0}
+.msg{font-size:14px;color:var(--accink);min-height:1.4em}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--mut);margin:10px 0 0}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}#outCol{order:-1}}
+@media(max-width:600px){.out{grid-template-columns:minmax(0,1fr)}.tree{max-height:260px}}
+</style>
+</head>
+<body>
+<div class="band"><header>
+  <div><h1>Ruleseverything</h1>
+  <p>La skill è la scheda perforata, l'LLM è il calcolatore. Scegli un repository o una cartella di skill di Claude ed esce una punch card per ogni tool: Cursor, Copilot, Windsurf, Cline, Codex, Gemini, ChatGPT e qualsiasi API.</p></div>
+  <div class="meter"><div><b id="mSk">0</b><span>skill</span></div><div><b id="mF">0</b><span>file generati</span></div><div><b id="mW">0</b><span>avvisi</span></div></div>
+</header></div>
+<main>
+  <div class="col">
+  <section class="card" aria-label="Sorgente">
+    <h2>1. Da dove partono le skill</h2>
+    <div class="tabs" role="tablist">
+      <button role="tab" aria-selected="true" data-p="pRepo">Repo GitHub</button>
+      <button role="tab" aria-selected="false" data-p="pDir">Cartella</button>
+      <button role="tab" aria-selected="false" data-p="pPaste">Incolla</button>
+    </div>
+    <div class="pane" id="pRepo">
+      <label for="repo">Repository pubblico (owner/repo o URL, anche con /tree/branch/cartella)</label>
+      <div class="row" style="margin-top:4px"><input type="text" id="repo" value="simonediroma/cdp" spellcheck="false" style="flex:1 1 220px"><button class="pri" id="loadRepo">Carica skill</button></div>
+      <div class="row" id="presets" style="margin-top:0"></div>
+    </div>
+    <div class="pane" id="pDir" hidden>
+      <div class="drop" id="drop">Trascina qui una cartella: va bene anche una cartella con più skill
+        <div class="row" style="justify-content:center">
+          <label class="btn" for="dir">Scegli cartella</label><input id="dir" type="file" webkitdirectory multiple hidden>
+          <label class="btn" for="one">Scegli SKILL.md</label><input id="one" type="file" accept=".md,text/markdown" hidden>
+        </div>
+      </div>
+    </div>
+    <div class="pane" id="pPaste" hidden>
+      <label for="md">SKILL.md</label>
+      <textarea id="md" spellcheck="false"></textarea>
+      <div class="row"><button id="addPaste">Aggiungi al mazzo</button></div>
+    </div>
+    <div class="msg" id="srcMsg" role="status"></div>
+  </section>
+  <section class="card" aria-label="Mazzo">
+    <div class="row" style="justify-content:space-between;margin-top:0"><h2 style="margin:0">2. Il mazzo</h2><span><button id="selAll">Tutte</button> <button id="selNone">Nessuna</button></span></div>
+    <p class="note" id="deckSrc" style="margin:0 0 8px"></p>
+    <ul class="deck" id="deck"></ul>
+    <div class="legend"><span><b class="fa">a</b> si trasferisce pulita</span><span><b class="fb">b</b> perde fedeltà</span><span><b class="fc">c</b> serve supporto dinamico</span></div>
+    <h2 style="margin-top:18px">3. Target</h2>
+    <div class="tg" id="tg"></div>
+  </section>
+  </div>
+  <div class="col" id="outCol">
+  <section class="card" aria-label="Uscita">
+    <div class="row" style="justify-content:space-between;margin-top:0"><h2 style="margin:0">4. Punch card generate</h2><button id="zip" class="pri">Scarica .zip</button></div>
+    <div class="msg" id="msg"></div>
+    <div class="out">
+      <ul class="tree" id="tree"></ul>
+      <div class="prev"><div class="bar"><code id="pName"></code><button id="copy">Copia</button></div><pre id="pBody"></pre></div>
+    </div>
+    <ul class="warn" id="warn"></ul>
+    <p class="note">Estrai lo .zip nella radice del progetto. Le cartelle con il punto (.cursor, .github…) sono nascoste in molti sistemi. La classe di fedeltà vale per le regole statiche: le copie native SKILL.md mantengono il caricamento dinamico.</p>
+  </section>
+  </div>
+</main>
+<script>
+{
+const SAMPLE=`---
+name: utm-builder
+description: Crea e valida link con parametri UTM per campagne di digital marketing. Usala quando l'utente chiede link tracciati, UTM, naming convention delle campagne o pulizia di URL di campagna.
+---
+
+# UTM builder
+
+## Regole di naming
+- Tutto minuscolo, parole separate da trattino: \`black-friday-2026\`.
+- utm_source = piattaforma (google, meta, newsletter), mai il formato.
+- utm_medium solo tra: cpc, paid-social, email, organic-social, referral, display.
+- Vedi references/naming.md per l'elenco completo delle campagne attive.
+
+## Procedura
+1. Prendi URL di destinazione, source, medium, campaign (content e term opzionali).
+2. Normalizza i valori con le regole sopra.
+3. Restituisci il link finale e una tabella con i parametri.
+`;
+const SAMPLE_FILES={"references/naming.md":"# Campagne attive\n- black-friday-2026\n- saldi-invernali-2027\n"};
+const PRESETS=["simonediroma/cdp","anthropics/skills"];
+const LIM_CHAT=8000,LIM_RULE=6000,TEXT=/\.(md|txt|json|ya?ml|csv|html|xml)$/i,CODE=/\.(py|js|mjs|ts|sh|rb|ps1)$/i,MAXF=600;
+const T=[
+ ["skills","Agent Skills (Codex, Gemini CLI, Cursor, OpenCode)"],["copilot-skill","Copilot skill nativa"],
+ ["cursor","Cursor .mdc"],["copilot","Copilot .instructions.md"],["windsurf","Windsurf rules"],["cline","Cline .clinerules"],
+ ["agents-md","AGENTS.md"],["gemini","GEMINI.md"],["chatgpt","ChatGPT / Gem / Project"],["system-prompt","System prompt API"]];
+// Stesse regole di ruleseverything.py (classi dalla matrice CDP)
+const FID=[
+ ["c",/one question at a time|una domanda alla volta|ask the (user|author)|chiedi all.utente|wait for (the )?(user|author)|\binterview|AskUserQuestion|request_decision|one (question|criticism|item) (at a time|per turn)|at a time\b.{0,40}\b(turn|answer)|per turn|evaluates? (the )?(user.s |operator.s )?responses?|wait(s|ing)? for (a |the )?(response|answer|reply)/i,"dialogo interattivo con l'utente"],
+ ["c",/sub-?agents?\b|Agent tool|fresh[- ]context|context isolation|spawn(s|ing)? (a|an|the) (agent|reviewer)/i,"subagent o isolamento di contesto"],
+ ["c",/mcp__|\bMCP\b|connectors?\b|Jira|Confluence|Google Drive|Slack|Gmail/i,"tool esterni / connettori"],
+ ["b",/web ?search|WebFetch|search the web|cerca (sul|nel) web|latest version|up-to-date/i,"dati live dal web"],
+ ["b",/```(bash|sh|shell|console)|\bpip install|\bnpm (i|install|run)\b|\bnpx |\bpython3? [\w./-]+\.py/i,"esegue comandi"],
+ ["b",/(?<![\w-])\/[a-z][\w-]*:[a-z][\w-]*\b|Skill tool|invoke the [\w-]+ skill/i,"richiama altre skill o comandi"]];
+const FL={a:"si trasferisce pulita",b:"funziona ma perde fedeltà",c:"serve supporto dinamico"};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const reEsc=s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+const ys=s=>'"'+s.replace(/\\/g,'\\\\').replace(/"/g,'\\"')+'"';
+let deck=[],out=[],warn=[],sel=0,dl=null,src='';
+
+function parseFM(raw){
+  const m=raw.replace(/^﻿/,'').replace(/\r\n/g,'\n').match(/^---\s*\n([\s\S]*?)\n---\s*\n?([\s\S]*)$/);
+  if(!m)return[{},raw];
+  const meta={};let key=null,block=false,buf=[];
+  const close=()=>{if(key&&block)meta[key]=buf.join(' ').trim()};
+  for(const line of m[1].split('\n')){
+    const k=line.match(/^([A-Za-z0-9_-]+):\s*(.*)$/);
+    if(k&&!/^\s/.test(line)){close();key=k[1];const v=k[2].trim();block=/^[>|]-?$|^$/.test(v);buf=[];meta[key]=block?'':v.replace(/^["']|["']$/g,'')}
+    else if(key&&block)buf.push(line.trim());
+    else if(key&&line.trim())meta[key]+=' '+line.trim();
+  }
+  close();return[meta,m[2]];
+}
+function mkSkill(raw,files,fallback){
+  const[meta,b]=parseFM(raw);const name=String(meta.name||fallback||'skill');
+  const desc=String(meta.description||'').replace(/\s+/g,' ').trim(),body=b.trim()+'\n';
+  let cls='a';const why=[];const txt=desc+'\n'+body;
+  for(const[c,re,w]of FID)if(re.test(txt)){why.push(w);if(c>cls)cls=c}
+  if(Object.keys(files).some(f=>CODE.test(f))){why.push('include script da eseguire');if(cls<'b')cls='b'}
+  return{name,desc,body,raw,files,cls,why,on:true,slug:name.toLowerCase().replace(/[^a-z0-9-]+/g,'-').replace(/^-|-$/g,'')||'skill'};
+}
+function rewrite(body,pre,fl){
+  if(!fl.length)return body;
+  const names=[...new Set(fl.map(f=>{const p=f.split('/');return p.length>1?p[0]+'/':p[0]}))].sort((a,b)=>b.length-a.length).map(reEsc);
+  return body.replace(new RegExp('(^|[^\\w/.:@-])(?:\\./)?((?:'+names.join('|')+')[\\w./-]*)','g'),(m,a,p)=>a+pre+'/'+p);
+}
+function convert(sk,targets){
+  const{name,slug,desc,body,raw,files:fmap}=sk;const fl=Object.keys(fmap).sort(),o=[],w=[];
+  if(!desc)w.push(slug+': manca "description" nel frontmatter');
+  const head=body.trimStart().startsWith('# ')?'':`# ${name}\n\n`;
+  const when=desc?`> **Quando usarla:** ${desc}\n\n`:'';
+  const res=pre=>{const l=fl.filter(f=>!/^LICENSE/i.test(f.split('/').pop()));return l.length?`\n\n## File di supporto\nLeggi o esegui questi file solo quando servono:\n${l.map(f=>`- \`${pre}/${f}\``).join('\n')}\n`:''};
+  const add=(p,t,g)=>o.push({p,t,g});
+  const copySkill=(dir,g)=>{add(dir+'/SKILL.md',raw,g);fl.forEach(f=>add(dir+'/'+f,fmap[f],g))};
+  const copyRes=(dir,g)=>fl.forEach(f=>add(dir+'/'+f,fmap[f],g));
+  const inline=budget=>{let s='',skip=[];for(const f of fl){const c=fmap[f];if(typeof c!=='string'||!TEXT.test(f)||/^LICENSE/i.test(f.split('/').pop())){skip.push(f);continue}const ch=`\n\n---\n### Allegato: ${f}\n\n${c.trim()}\n`;if(ch.length>budget){skip.push(f);continue}s+=ch;budget-=ch.length}return[s,skip]};
+  const big=(t,lab,f)=>{if(t.length>LIM_RULE)w.push(`${lab}: ${f} è ${t.length} caratteri (consigliato < ${LIM_RULE})`)};
+  const G={
+    "skills":()=>copySkill(`.agents/skills/${slug}`,'Agent Skills'),
+    "copilot-skill":()=>copySkill(`.github/skills/${slug}`,'Copilot skill'),
+    "cursor":()=>{const pre=`.cursor/rules/${slug}`,t=`---\ndescription: ${ys(desc)}\nglobs:\nalwaysApply: false\n---\n${head}${rewrite(body,pre,fl)}${res(pre)}`;add(pre+'.mdc',t,'Cursor');copyRes(pre,'Cursor');big(t,'cursor',slug+'.mdc')},
+    "copilot":()=>{const pre=`.github/instructions/${slug}`;add(pre+'.instructions.md',`---\nname: ${ys(name)}\ndescription: ${ys(desc.slice(0,500))}\n---\n${head}${when}${rewrite(body,pre,fl)}${res(pre)}`,'Copilot');copyRes(pre,'Copilot')},
+    "windsurf":()=>{const pre=`.windsurf/rules/${slug}`,t=`---\ntrigger: model_decision\ndescription: ${ys(desc)}\n---\n${head}${rewrite(body,pre,fl)}${res(pre)}`;add(pre+'.md',t,'Windsurf');copyRes(pre,'Windsurf');big(t,'windsurf',slug+'.md')},
+    "cline":()=>{const pre=`.clinerules/${slug}`;add(pre+'.md',`${head}${when}${rewrite(body,pre,fl)}${res(pre)}`,'Cline');copyRes(pre,'Cline')},
+    "agents-md":()=>{const pre=`.agents/skills/${slug}`;if(!targets.includes('skills'))copySkill(pre,'AGENTS.md');add('AGENTS.md',`## Skill: ${name}\n${when}Istruzioni complete: \`${pre}/SKILL.md\`. Leggile prima di svolgere un compito di questo tipo.\n`,'AGENTS.md')},
+    "gemini":()=>{const pre=`.gemini/skills/${slug}`;copySkill(pre,'Gemini');add('GEMINI.md',`## Skill: ${name}\n${when}@${pre}/SKILL.md\n`,'Gemini')},
+    "chatgpt":()=>{const main=`# Ruolo: ${name}\n\n${when}Segui queste istruzioni quando la richiesta dell'utente rientra nel caso d'uso sopra.\n\n${body}`;const[ex,skip]=inline(Math.max(0,LIM_CHAT-main.length));add(`chatgpt/${slug}.instructions.txt`,main+ex,'ChatGPT');
+      if(skip.length){skip.forEach(f=>add(`chatgpt/${slug}-knowledge/${f}`,fmap[f],'ChatGPT'));w.push(`chatgpt: ${slug}, ${skip.length} file da caricare come Knowledge`)}
+      if(main.length>LIM_CHAT)w.push(`chatgpt: ${slug} è ${main.length} caratteri, oltre ${LIM_CHAT}: va accorciato`)},
+    "system-prompt":()=>add(`system-prompts/${slug}.md`,`${head}${when}${body}${inline(1e9)[0]}`,'System prompt')
+  };
+  targets.forEach(t=>G[t]());return[o,w];
+}
+function renderDeck(){
+  $('deck').innerHTML=deck.length?deck.map((s,i)=>`<li><input type="checkbox" data-i="${i}" ${s.on?'checked':''} aria-label="${esc(s.name)}"><span class="nm">${esc(s.name)}</span><span class="fid f${s.cls}" title="${esc(FL[s.cls])}">${s.cls}</span><span class="why">${esc(s.why.join(', ')||'solo testo')}${Object.keys(s.files).length?` · ${Object.keys(s.files).length} file`:''}</span></li>`).join(''):'<li style="display:block;color:var(--mut)">Nessuna skill nel mazzo.</li>';
+  $('deckSrc').textContent=src;
+}
+function run(){
+  const tg=[...document.querySelectorAll('#tg input:checked')].map(i=>i.value),on=deck.filter(s=>s.on);
+  const all=new Map();warn=[];const used=new Set();
+  for(const s0 of on){let s=s0;if(used.has(s.slug)){s={...s0,slug:s0.slug+'-'+(used.size+1)}}used.add(s.slug);
+    const[o,w]=convert(s,tg);warn.push(...w);
+    for(const f of o){const prev=all.get(f.p);if(prev&&/(AGENTS|GEMINI)\.md$/.test(f.p))prev.t+='\n'+f.t;else if(!prev)all.set(f.p,{...f})}}
+  if(on.length){const rows=on.map(s=>`| ${s.name} | **${s.cls}** | ${FL[s.cls]} | ${s.why.join(', ')||'-'} |`).join('\n');
+    all.set('PUNCHCARDS.md',{p:'PUNCHCARDS.md',g:'Report',t:`# Punch card generate\n\nClasse di fedeltà delle regole statiche. Le copie native SKILL.md mantengono il caricamento dinamico.\n\n- **a** si trasferisce pulita come testo\n- **b** funziona ma perde fedeltà: script, comandi, dati live, altre skill\n- **c** serve supporto dinamico: dialogo, subagent, connettori. Preferisci il formato nativo SKILL.md\n\n| Skill | Classe | Significato | Motivi |\n|---|---|---|---|\n${rows}\n${src?`\nSorgente: ${src}\n`:''}`})}
+  const GO=['Report','Agent Skills','AGENTS.md','Copilot skill','Cursor','Copilot','Windsurf','Cline','Gemini','ChatGPT','System prompt'];out=[...all.values()].map((f,i)=>({...f,i})).sort((a,b)=>GO.indexOf(a.g)-GO.indexOf(b.g)||a.i-b.i);
+  sel=Math.max(0,out.findIndex(f=>/\.(mdc|instructions\.md)$/.test(f.p)));
+  $('mSk').textContent=on.length;$('mF').textContent=out.length;$('mW').textContent=warn.length;
+  $('msg').textContent=!on.length?'Seleziona almeno una skill.':!tg.length?'Seleziona almeno un target.':'';
+  let g='';$('tree').innerHTML=out.map((f,i)=>{const h=f.g!==g?`<li class="g">${esc(f.g)}</li>`:'';g=f.g;const n=typeof f.t==='string'?f.t.length.toLocaleString('it-IT')+' car.':'binario';return h+`<li class="f${i===sel?' sel':''}" data-i="${i}" tabindex="0">${esc(f.p)} <small>${n}</small></li>`}).join('');
+  $('warn').innerHTML=warn.map(x=>`<li>${esc(x)}</li>`).join('');show();
+}
+function show(){const f=out[sel];$('pName').textContent=f?f.p:'';$('pBody').textContent=f?(typeof f.t==='string'?f.t:'(file binario, incluso nello .zip)'):'';document.querySelectorAll('#tree li.f').forEach(li=>li.classList.toggle('sel',+li.dataset.i===sel))}
+function setDeck(list,label){deck=list;src=label;renderDeck();run()}
+
+// ---- GitHub
+function parseRepo(v){
+  v=v.trim().replace(/\.git$/,'').replace(/\/+$/,'');
+  const m=v.match(/^(?:https?:\/\/github\.com\/)?([\w.-]+)\/([\w.-]+)(?:\/(?:tree|blob)\/([^/]+)(?:\/(.+))?)?$/);
+  return m?{o:m[1],r:m[2],br:m[3],sub:m[4]?m[4].replace(/\/?SKILL\.md$/i,''):''}:null;
+}
+async function gj(u){const r=await fetch(u,{headers:{Accept:'application/vnd.github+json'}});if(r.status===403||r.status===429)throw new Error('Limite di richieste GitHub raggiunto (60 all\'ora senza login). Riprova più tardi.');if(r.status===404)throw new Error('Repository o branch non trovato (deve essere pubblico).');if(!r.ok)throw new Error('GitHub ha risposto '+r.status);return r.json()}
+async function loadRepo(){
+  const p=parseRepo($('repo').value);const m=$('srcMsg');
+  if(!p){m.textContent='Scrivi owner/repo o un URL github.com.';return}
+  const b=$('loadRepo');b.disabled=true;m.textContent='Leggo il repository…';
+  try{
+    const api=`https://api.github.com/repos/${p.o}/${p.r}`;
+    const br=p.br||(await gj(api)).default_branch;
+    const tree=await gj(`${api}/git/trees/${encodeURIComponent(br)}?recursive=1`);
+    const blobs=tree.tree.filter(t=>t.type==='blob'&&(!p.sub||t.path===p.sub||t.path.startsWith(p.sub+'/')));
+    const roots=blobs.filter(t=>/(^|\/)SKILL\.md$/.test(t.path)).map(t=>t.path.replace(/\/?SKILL\.md$/,''));
+    if(!roots.length)throw new Error('Nessun SKILL.md trovato in questo repository.');
+    const owner=path=>roots.filter(r=>r===''||path.startsWith(r+'/')).sort((a,b)=>b.length-a.length)[0];
+    const jobs=[];for(const t of blobs){const r=owner(t.path);if(r===undefined||/(^|\/)(\.|__pycache__)/.test(t.path.slice(r.length))||t.size>1e6)continue;jobs.push({t,r})}
+    if(jobs.length>MAXF)throw new Error(`Troppi file (${jobs.length}). Indica una sottocartella, ad esempio ${p.o}/${p.r}/tree/${br}/skills`);
+    const raw=`https://raw.githubusercontent.com/${p.o}/${p.r}/${encodeURIComponent(br)}/`;let done=0;
+    const got=new Map();const q=[...jobs];
+    await Promise.all(Array.from({length:8},async()=>{while(q.length){const j=q.shift();const res=await fetch(raw+j.t.path.split('/').map(encodeURIComponent).join('/'));if(!res.ok)throw new Error('Download non riuscito: '+j.t.path);
+      const isT=TEXT.test(j.t.path)||CODE.test(j.t.path)||/SKILL\.md$/.test(j.t.path);got.set(j.t.path,isT?await res.text():new Uint8Array(await res.arrayBuffer()));m.textContent=`Scarico i file… ${++done} di ${jobs.length}`}}));
+    const list=roots.map(r=>{const pre=r?r+'/':'';const files={};for(const j of jobs)if(j.r===r&&j.t.path!==pre+'SKILL.md')files[j.t.path.slice(pre.length)]=got.get(j.t.path);return mkSkill(got.get(pre+'SKILL.md'),files,r.split('/').pop()||p.r)});
+    setDeck(list,`github.com/${p.o}/${p.r} @ ${br}${p.sub?' / '+p.sub:''}`);m.textContent=`${list.length} skill caricate.`;
+  }catch(e){m.textContent=e instanceof TypeError?'Il browser ha bloccato la richiesta a GitHub. Succede nell\'anteprima dentro Claude: usa il sito pubblicato oppure la scheda Cartella.':e.message}
+  finally{b.disabled=false}
+}
+
+// ---- cartella / file / incolla
+async function loadFiles(list,label){
+  const mds=list.filter(f=>/(^|\/)SKILL\.md$/i.test(f.webkitRelativePath||f.name));
+  if(!mds.length){$('srcMsg').textContent='Nessun SKILL.md trovato nella selezione.';return}
+  const roots=mds.map(f=>(f.webkitRelativePath||f.name).replace(/\/?SKILL\.md$/i,''));
+  const owner=path=>roots.filter(r=>r===''||path.startsWith(r+'/')).sort((a,b)=>b.length-a.length)[0];
+  const sk=[];
+  for(let i=0;i<mds.length;i++){const r=roots[i],pre=r?r+'/':'',files={};
+    for(const f of list){const rp=f.webkitRelativePath||f.name;if(f===mds[i]||owner(rp)!==r||!rp.startsWith(pre))continue;const rel=rp.slice(pre.length);if(/(^|\/)(\.|__pycache__)/.test(rel))continue;files[rel]=TEXT.test(rel)||CODE.test(rel)?await f.text():new Uint8Array(await f.arrayBuffer())}
+    sk.push(mkSkill(await mds[i].text(),files,r.split('/').pop()))}
+  setDeck(sk,label||'cartella locale');$('srcMsg').textContent=`${sk.length} skill caricate.`;
+}
+$('dir').onchange=e=>loadFiles([...e.target.files]);
+$('one').onchange=e=>loadFiles([...e.target.files],'file locale');
+const dz=$('drop');
+dz.addEventListener('dragover',e=>{e.preventDefault();dz.classList.add('on')});
+dz.addEventListener('dragleave',()=>dz.classList.remove('on'));
+dz.addEventListener('drop',async e=>{e.preventDefault();dz.classList.remove('on');const all=[];
+  const walk=(en,path)=>new Promise(r=>{if(en.isFile)en.file(f=>{Object.defineProperty(f,'webkitRelativePath',{value:path+f.name});all.push(f);r()});else{const rd=en.createReader(),acc=[];const next=()=>rd.readEntries(async es=>{if(es.length){acc.push(...es);next()}else{for(const c of acc)await walk(c,path+en.name+'/');r()}});next()}});
+  for(const it of [...e.dataTransfer.items]){const en=it.webkitGetAsEntry&&it.webkitGetAsEntry();if(en)await walk(en,'')}
+  loadFiles(all)});
+$('addPaste').onclick=()=>{const v=$('md').value;if(!v.trim())return;deck.push(mkSkill(v,{},'skill-incollata'));src=src||'testo incollato';renderDeck();run();$('srcMsg').textContent='Skill aggiunta al mazzo.'};
+
+// ---- UI
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tabs button').forEach(x=>{x.setAttribute('aria-selected',x===b);$(x.dataset.p).hidden=x!==b})});
+$('presets').innerHTML='<span class="note" style="margin:0">Prova:</span>'+PRESETS.map(p=>`<button data-r="${esc(p)}">${esc(p)}</button>`).join('');
+$('presets').onclick=e=>{const b=e.target.closest('button');if(b){$('repo').value=b.dataset.r;loadRepo()}};
+$('loadRepo').onclick=loadRepo;
+$('repo').addEventListener('keydown',e=>{if(e.key==='Enter')loadRepo()});
+$('deck').addEventListener('change',e=>{const i=e.target.dataset.i;if(i!==undefined){deck[+i].on=e.target.checked;run()}});
+$('selAll').onclick=()=>{deck.forEach(s=>s.on=true);renderDeck();run()};
+$('selNone').onclick=()=>{deck.forEach(s=>s.on=false);renderDeck();run()};
+$('tg').innerHTML=T.map(([k,l])=>`<label><input type="checkbox" value="${k}" checked> ${l}</label>`).join('');
+$('tg').addEventListener('change',run);
+$('tree').addEventListener('click',e=>{const li=e.target.closest('li.f');if(li){sel=+li.dataset.i;show()}});
+$('tree').addEventListener('keydown',e=>{if(e.key==='Enter'){const li=e.target.closest('li.f');if(li){sel=+li.dataset.i;show()}}});
+$('copy').onclick=async()=>{const f=out[sel];if(!f||typeof f.t!=='string')return;try{await navigator.clipboard.writeText(f.t);$('copy').textContent='Copiato'}catch{$('copy').textContent='Copia non riuscita'}setTimeout(()=>$('copy').textContent='Copia',1500)};
+
+// ---- zip (store) senza dipendenze
+const CRC=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+const crc=b=>{let c=0xFFFFFFFF;for(let i=0;i<b.length;i++)c=CRC[(c^b[i])&255]^(c>>>8);return(c^0xFFFFFFFF)>>>0};
+function zip(entries){const enc=new TextEncoder(),parts=[],cen=[];let off=0;
+  for(const e of entries){const name=enc.encode(e.p),data=typeof e.t==='string'?enc.encode(e.t):e.t,c=crc(data);
+    const h=new DataView(new ArrayBuffer(30));h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(6,0x800,true);h.setUint32(14,c,true);h.setUint32(18,data.length,true);h.setUint32(22,data.length,true);h.setUint16(26,name.length,true);
+    parts.push(h,name,data);const d=new DataView(new ArrayBuffer(46));d.setUint32(0,0x02014b50,true);d.setUint16(4,20,true);d.setUint16(6,20,true);d.setUint16(8,0x800,true);d.setUint32(16,c,true);d.setUint32(20,data.length,true);d.setUint32(24,data.length,true);d.setUint16(28,name.length,true);d.setUint32(42,off,true);
+    cen.push(d,name);off+=30+name.length+data.length}
+  const cs=cen.reduce((s,x)=>s+(x.byteLength??x.length),0),end=new DataView(new ArrayBuffer(22));end.setUint32(0,0x06054b50,true);end.setUint16(8,entries.length,true);end.setUint16(10,entries.length,true);end.setUint32(12,cs,true);end.setUint32(16,off,true);
+  return new Blob([...parts,...cen,end],{type:'application/zip'})}
+$('zip').onclick=async()=>{if(!out.length)return;
+  if(!window.claude){const a=document.createElement('a');a.href=URL.createObjectURL(zip(out));a.download='ruleseverything.zip';a.click();return}
+  if(!dl){$('msg').textContent='Download non disponibile in questa vista: usa Copia su ogni file.';return}
+  try{await dl.save({filename:'ruleseverything.zip',data:zip(out)});$('msg').textContent=''}catch(err){$('msg').textContent=err&&err.code==='declined'?'Download annullato.':'Download non riuscito: usa Copia.'}};
+
+$('md').value=SAMPLE;
+setDeck([mkSkill(SAMPLE,SAMPLE_FILES)],'esempio: skill utm-builder di prova');
+if(window.claude?.use)window.claude.use("downloads").then(d=>{dl=d;if(!d)$('zip').hidden=true}).catch(()=>{$('zip').hidden=true});
+}
+</script>
+</body>
+</html>
