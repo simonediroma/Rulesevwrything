@@ -53,3 +53,4 @@ belong in `project-spec.md` alone.
 | 2026-12-09 | Integrate ciclo 1: 6 issue + 1 limite accettato + target Muse/Dots/Duet/open-weight; spec v2.0 hardened | Freeze, poi /cdp:arch-init e /cdp:spec-to-code (opzionale: 2° ciclo con il CFO) |
 | 2026-12-09 | Spec v2.0 congelata (frozen) | /cdp:arch-init, poi /cdp:spec-to-code |
 | 2026-12-09 | arch-init: architecture-context.md (stack Cloudflare) | /cdp:spec-to-code |
+| 2026-12-09 | spec-to-code (Claude Code, GREENFIELD): CLAUDE.md, 13 prompt, 2 spike INVESTIGATION (M2b, M4), 5 file DECISION (7 domande) | Rispondere alle DECISION, investigare M4/M2b, iniziare da M0 |
