@@ -46,4 +46,12 @@ Ogni skill viene classificata (heuristica sul testo, regole dalla matrice CDP) e
 Prima di convertire, ogni skill riceve un punteggio 0-100 di funzionamento atteso su ogni LLM/tool (Claude Code, Codex CLI, Gemini CLI, Cursor, Copilot, Windsurf, Cline, ChatGPT, API generica), con confidenza **alta** (≥ 85), **media** (60-84) o **bassa** (< 60), più la media del repo.
 È una stima statica: i requisiti rilevati nella skill (dialogo, subagent, MCP, web, comandi, script, richiami ad altre skill, lunghezza) vengono confrontati con una tabella di capacità dei tool (`LLMS` nel codice, da aggiornare quando i tool cambiano). Tabella completa in `PUNCHCARDS.md`.
 
+## Gallery
+Ogni repo analizzato finisce nella gallery del sito, in una scheda con stelle, licenza, numero di skill e punteggio del **plugin intero** per ogni LLM (70% media delle skill + 30% skill più debole). Da lì si scaricano le punch card per tutti gli LLM: vengono generate al momento dal repo originale, la gallery conserva solo l'analisi.
+
+Come entra un repo:
+- **Dal sito:** dopo aver caricato un repo, "Aggiungi alla gallery" apre una issue già compilata. L'Action `gallery-add` la analizza, aggiorna `gallery/index.json` e chiude la issue.
+- **Dal crawler:** l'Action `gallery-crawl` gira ogni lunedì (o a mano), cerca su GitHub i repo di skill/plugin Claude più attivi (stelle + 2×fork, push negli ultimi 120 giorni) e li aggiunge o aggiorna.
+- **In locale:** chi clona il repo fa tutto sul proprio computer con `pluganything.py`; `python scripts/gallery.py add owner/repo` aggiorna la gallery a mano.
+
 `index.html` è la stessa logica in versione web (zero dipendenze): carica skill da repo GitHub pubblico, cartella o testo incollato. Il caricamento da GitHub funziona sul sito pubblicato, non nell'anteprima dentro Claude.

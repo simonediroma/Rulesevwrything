@@ -1,0 +1,40 @@
+name: Gallery - cerca repo di skill
+# Ogni lunedì cerca su GitHub i repo di skill/plugin Claude più attivi
+# (stelle + fork, push recenti) e li aggiunge o aggiorna nella gallery.
+on:
+  schedule:
+    - cron: "17 5 * * 1"
+  workflow_dispatch:
+    inputs:
+      limit:
+        description: Quanti repo analizzare al massimo
+        default: "15"
+      min_stars:
+        description: Stelle minime
+        default: "20"
+permissions:
+  contents: write
+concurrency:
+  group: gallery
+  cancel-in-progress: false
+jobs:
+  crawl:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Cerca e analizza
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          LIMIT: ${{ inputs.limit || '15' }}
+          MIN_STARS: ${{ inputs.min_stars || '20' }}
+        run: python scripts/gallery.py crawl --limit "$LIMIT" --min-stars "$MIN_STARS"
+      - name: Salva la gallery
+        run: |
+          git config user.name "plug-anything-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add gallery/index.json
+          git diff --cached --quiet || git commit -m "gallery: aggiornamento settimanale"
+          git pull --rebase && git push

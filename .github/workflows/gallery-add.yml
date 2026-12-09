@@ -1,0 +1,70 @@
+name: Gallery - aggiungi repo
+# Una richiesta dal sito apre una issue "[gallery] owner/repo": questa Action la analizza,
+# aggiorna gallery/index.json e chiude la issue con il risultato.
+on:
+  issues:
+    types: [opened]
+permissions:
+  contents: write
+  issues: write
+concurrency:
+  group: gallery
+  cancel-in-progress: false
+jobs:
+  add:
+    if: startsWith(github.event.issue.title, '[gallery]')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Estrai il repo dalla issue
+        id: parse
+        env:
+          TITLE: ${{ github.event.issue.title }}
+          BODY: ${{ github.event.issue.body }}
+        run: |
+          repo=$(printf '%s\n%s\n' "$BODY" "$TITLE" | sed -E 's#(https?://)?(www\.)?github\.com/##g' | grep -oE '[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+' | grep -vE '^\.' | head -1 || true)
+          repo=${repo%.git}
+          if ! printf '%s' "$repo" | grep -qE '^[A-Za-z0-9_.-]{1,100}/[A-Za-z0-9_.-]{1,100}$'; then
+            echo "ok=false" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          echo "repo=$repo" >> "$GITHUB_OUTPUT"; echo "ok=true" >> "$GITHUB_OUTPUT"
+      - name: Analizza
+        id: run
+        if: steps.parse.outputs.ok == 'true'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ steps.parse.outputs.repo }}
+        run: |
+          if python scripts/gallery.py add "$REPO" --source sito > out.txt 2>&1; then echo "ok=true" >> "$GITHUB_OUTPUT"; else echo "ok=false" >> "$GITHUB_OUTPUT"; fi
+          cat out.txt
+      - name: Salva la gallery
+        if: steps.run.outputs.ok == 'true'
+        env:
+          REPO: ${{ steps.parse.outputs.repo }}
+        run: |
+          git config user.name "plug-anything-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add gallery/index.json
+          git diff --cached --quiet || git commit -m "gallery: $REPO"
+          git pull --rebase && git push
+      - name: Rispondi e chiudi
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          NUM: ${{ github.event.issue.number }}
+          OK_PARSE: ${{ steps.parse.outputs.ok }}
+          OK_RUN: ${{ steps.run.outputs.ok }}
+          REPO: ${{ steps.parse.outputs.repo }}
+        run: |
+          if [ "$OK_RUN" = "true" ]; then
+            msg="Analisi completata: **$REPO** è nella gallery. Sarà visibile sul sito tra un paio di minuti."
+          elif [ "$OK_PARSE" != "true" ]; then
+            msg="Non ho trovato un repository valido. Scrivi owner/repo, per esempio simonediroma/cdp."
+          else
+            msg="Analisi non riuscita per **$REPO**: $(tail -1 out.txt 2>/dev/null | cut -c1-300)"
+          fi
+          gh issue comment "$NUM" --repo "$GITHUB_REPOSITORY" --body "$msg"
+          gh issue close "$NUM" --repo "$GITHUB_REPOSITORY"

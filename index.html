@@ -77,6 +77,14 @@ button:disabled{opacity:.5;cursor:wait}
 .mx thead th{font-weight:500;font-size:13px;color:var(--mut);vertical-align:bottom}
 .mx tfoot th,.mx tfoot td{font-weight:700;border-top:2px solid var(--ink)}
 .sc.sa{background:color-mix(in srgb,var(--fa) 16%,transparent)}.sc.sm{background:color-mix(in srgb,var(--fb) 18%,transparent)}.sc.sb{background:color-mix(in srgb,var(--fc) 18%,transparent)}
+.ggrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
+.gc{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;display:flex;flex-direction:column;gap:8px}
+.gc h3{margin:0;font-size:17px;font-weight:500;overflow-wrap:anywhere}.gc h3 a{color:var(--ink)}
+.gc .meta{font-size:13px;color:var(--mut)}
+.bars{display:grid;grid-template-columns:auto minmax(0,1fr) 2.5em;gap:3px 8px;font-size:13px;align-items:center;font-variant-numeric:tabular-nums}
+.bars i{display:block;height:8px;border-radius:4px;background:var(--line)}.bars i b{display:block;height:100%;border-radius:4px}
+.bars span:nth-child(3n){text-align:right}
+select{font:15px Geist,sans-serif;min-height:44px;padding:0 10px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink)}
 .legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--mut);margin:10px 0 0}
 @media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}#outCol{order:-1}}
 @media(max-width:600px){.out{grid-template-columns:minmax(0,1fr)}.tree{max-height:260px}}
@@ -132,7 +140,8 @@ button:disabled{opacity:.5;cursor:wait}
     <h2>Analisi: funzionerà su ogni LLM?</h2>
     <p class="note" id="mxSum" style="margin:0 0 10px;color:var(--ink)"></p>
     <div class="scroll" id="matrix"></div>
-    <div class="legend"><span><b class="fa">≥ 85</b> confidenza alta</span><span><b class="fb">60-84</b> media</span><span><b class="fc">&lt; 60</b> bassa</span><span>Stima statica: requisiti della skill confrontati con le capacità note dei tool.</span></div>
+    <div class="legend"><span><b class="fa">≥ 85</b> confidenza alta</span><span><b class="fb">60-84</b> media</span><span><b class="fc">&lt; 60</b> bassa</span><span>Stima statica. Plugin intero: 70% media delle skill + 30% skill più debole.</span></div>
+    <div class="row" id="addG" hidden><a class="btn" id="addGl" href="#" target="_blank" rel="noopener">Aggiungi questo repo alla gallery</a><span class="note" style="margin:0">Apre una richiesta su GitHub: l'analisi viene fatta e pubblicata in automatico.</span></div>
   </section>
   <section class="card" aria-label="Uscita">
     <div class="row" style="justify-content:space-between;margin-top:0"><h2 style="margin:0">4. Punch card generate</h2><button id="zip" class="pri">Scarica .zip</button></div>
@@ -146,6 +155,16 @@ button:disabled{opacity:.5;cursor:wait}
   </section>
   </div>
 </main>
+<section class="band" id="gallery" hidden aria-label="Gallery">
+  <div style="max-width:1400px;margin:auto">
+    <div class="row" style="justify-content:space-between;align-items:end;margin:0 0 12px">
+      <div><h2 style="font-size:28px;margin:0">Gallery</h2><p class="note" id="gSum" style="margin:2px 0 0"></p></div>
+      <div class="row" style="margin:0"><input type="text" id="gq" placeholder="Cerca repo o skill" aria-label="Cerca nella gallery" style="width:220px">
+      <label for="gsort" class="note" style="margin:0">Ordina per</label><select id="gsort"></select></div>
+    </div>
+    <div class="ggrid" id="ggrid"></div>
+  </div>
+</section>
 <script>
 {
 const SAMPLE=`---
@@ -184,6 +203,8 @@ const FID=[
 const LLMS=[["Claude Code",{native:1,dialog:1,subagent:1,mcp:1,web:1,commands:1,skillref:1,longtext:1}],["Codex CLI",{native:1,dialog:1,subagent:.5,mcp:1,web:1,commands:1,skillref:.5,longtext:1}],["Gemini CLI",{native:1,dialog:1,subagent:.5,mcp:1,web:1,commands:1,skillref:.5,longtext:1}],["Cursor",{native:1,dialog:1,subagent:.5,mcp:1,web:1,commands:1,skillref:.5,longtext:1}],["Copilot",{native:1,dialog:1,subagent:1,mcp:1,web:1,commands:1,skillref:.5,longtext:1}],["Windsurf",{native:0,dialog:1,subagent:0,mcp:1,web:1,commands:1,skillref:0,longtext:.5}],["Cline",{native:.5,dialog:1,subagent:.5,mcp:1,web:.5,commands:1,skillref:0,longtext:1}],["ChatGPT",{native:0,dialog:1,subagent:0,mcp:.5,web:1,commands:.5,skillref:0,longtext:0}],["API generica",{native:0,dialog:.5,subagent:0,mcp:.5,web:0,commands:0,skillref:0,longtext:1}]];
 const W={dialog:20,subagent:35,mcp:35,web:15,commands:20,scripts:20,skillref:15,longtext:15};
 const compat=(req,c)=>{let p=0;for(const k in req){let cap=k==='scripts'?c.commands:(c[k]??1);if(k==='longtext'&&c.native===1)cap=1;p+=W[k]*(1-cap)}return Math.max(0,Math.round(100-p))};
+const plug=sc=>sc.length?Math.round(0.7*sc.reduce((a,b)=>a+b,0)/sc.length+0.3*Math.min(...sc)):0;
+const GALLERY_REPO='simonediroma/plug-anything';
 const conf=s=>s>=85?'alta':s>=60?'media':'bassa';
 const FL={a:"si trasferisce pulita",b:"funziona ma perde fedeltà",c:"serve supporto dinamico"};
 const $=id=>document.getElementById(id);
@@ -257,7 +278,7 @@ function run(){
     const[o,w]=convert(s,tg);warn.push(...w);
     for(const f of o){const prev=all.get(f.p);if(prev&&/(AGENTS|GEMINI)\.md$/.test(f.p))prev.t+='\n'+f.t;else if(!prev)all.set(f.p,{...f})}}
   if(on.length){const rows=on.map(s=>`| ${s.name} | **${s.cls}** | ${FL[s.cls]} | ${s.why.join(', ')||'-'} |`).join('\n');
-    all.set('PUNCHCARDS.md',{p:'PUNCHCARDS.md',g:'Report',t:`# Punch card generate\n\nClasse di fedeltà delle regole statiche. Le copie native SKILL.md mantengono il caricamento dinamico.\n\n- **a** si trasferisce pulita come testo\n- **b** funziona ma perde fedeltà: script, comandi, dati live, altre skill\n- **c** serve supporto dinamico: dialogo, subagent, connettori. Preferisci il formato nativo SKILL.md\n\n| Skill | Classe | Significato | Motivi |\n|---|---|---|---|\n${rows}\n${src?`\nSorgente: ${src}\n`:''}\n## Compatibilità per LLM\n\nPunteggio 0-100 di funzionamento atteso, con confidenza (alta ≥ 85, media 60-84, bassa < 60). Stima statica: requisiti della skill confrontati con le capacità note di ogni tool.\n\n| Skill | ${LLMS.map(l=>l[0]).join(' | ')} |\n|---|${LLMS.map(()=>'---:').join('|')}|\n${on.map(s=>`| ${s.name} | ${LLMS.map(([,c])=>{const v=compat(s.req,c);return v+' '+conf(v)}).join(' | ')} |`).join('\n')}\n| **Media repo** | ${LLMS.map(([,c])=>{const v=Math.round(on.reduce((a,s)=>a+compat(s.req,c),0)/on.length);return `**${v}** ${conf(v)}`}).join(' | ')} |\n`})}
+    all.set('PUNCHCARDS.md',{p:'PUNCHCARDS.md',g:'Report',t:`# Punch card generate\n\nClasse di fedeltà delle regole statiche. Le copie native SKILL.md mantengono il caricamento dinamico.\n\n- **a** si trasferisce pulita come testo\n- **b** funziona ma perde fedeltà: script, comandi, dati live, altre skill\n- **c** serve supporto dinamico: dialogo, subagent, connettori. Preferisci il formato nativo SKILL.md\n\n| Skill | Classe | Significato | Motivi |\n|---|---|---|---|\n${rows}\n${src?`\nSorgente: ${src}\n`:''}\n## Compatibilità per LLM\n\nPunteggio 0-100 di funzionamento atteso, con confidenza (alta ≥ 85, media 60-84, bassa < 60). Stima statica: requisiti della skill confrontati con le capacità note di ogni tool. Plugin intero = 70% media delle skill + 30% skill più debole.\n\n| Skill | ${LLMS.map(l=>l[0]).join(' | ')} |\n|---|${LLMS.map(()=>'---:').join('|')}|\n${on.map(s=>`| ${s.name} | ${LLMS.map(([,c])=>{const v=compat(s.req,c);return v+' '+conf(v)}).join(' | ')} |`).join('\n')}\n| **Plugin intero** | ${LLMS.map(([,c])=>{const v=plug(on.map(s=>compat(s.req,c)));return `**${v}** ${conf(v)}`}).join(' | ')} |\n`})}
   renderMatrix(on);
   const GO=['Report','Agent Skills','AGENTS.md','Copilot skill','Cursor','Copilot','Windsurf','Cline','Gemini','ChatGPT','System prompt'];out=[...all.values()].map((f,i)=>({...f,i})).sort((a,b)=>GO.indexOf(a.g)-GO.indexOf(b.g)||a.i-b.i);
   sel=Math.max(0,out.findIndex(f=>/\.(mdc|instructions\.md)$/.test(f.p)));
@@ -269,13 +290,13 @@ function run(){
 function renderMatrix(on){
   const box=$('matrix');if(!on.length){box.innerHTML='<p class="note">Seleziona almeno una skill.</p>';$('mxSum').textContent='';return}
   const cell=v=>`<td class="sc s${conf(v)[0]}" title="${conf(v)}">${v}</td>`;
-  const avg=LLMS.map(([,c])=>Math.round(on.reduce((a,s)=>a+compat(s.req,c),0)/on.length));
-  box.innerHTML=`<table class="mx"><thead><tr><th>Skill</th>${LLMS.map(l=>`<th>${esc(l[0])}</th>`).join('')}</tr></thead><tbody>${on.map(s=>`<tr><th title="${esc(Object.values(s.req).join(', ')||'solo testo')}">${esc(s.name)}</th>${LLMS.map(([,c])=>cell(compat(s.req,c))).join('')}</tr>`).join('')}</tbody><tfoot><tr><th>Media repo</th>${avg.map(cell).join('')}</tr></tfoot></table>`;
+  const avg=LLMS.map(([,c])=>plug(on.map(s=>compat(s.req,c))));
+  box.innerHTML=`<table class="mx"><thead><tr><th>Skill</th>${LLMS.map(l=>`<th>${esc(l[0])}</th>`).join('')}</tr></thead><tbody>${on.map(s=>`<tr><th title="${esc(Object.values(s.req).join(', ')||'solo testo')}">${esc(s.name)}</th>${LLMS.map(([,c])=>cell(compat(s.req,c))).join('')}</tr>`).join('')}</tbody><tfoot><tr><th>Plugin intero</th>${avg.map(cell).join('')}</tr></tfoot></table>`;
   const best=LLMS.map((l,i)=>[l[0],avg[i]]).filter(x=>x[0]!=='Claude Code').sort((a,b)=>b[1]-a[1]);
-  $('mxSum').textContent=`Fuori da Claude Code il mazzo gira meglio su ${best[0][0]} (${best[0][1]}) e peggio su ${best[best.length-1][0]} (${best[best.length-1][1]}).`;
+  $('mxSum').textContent=`Fuori da Claude Code il plugin gira meglio su ${best[0][0]} (${best[0][1]}) e peggio su ${best[best.length-1][0]} (${best[best.length-1][1]}).`;
 }
 function show(){const f=out[sel];$('pName').textContent=f?f.p:'';$('pBody').textContent=f?(typeof f.t==='string'?f.t:'(file binario, incluso nello .zip)'):'';document.querySelectorAll('#tree li.f').forEach(li=>li.classList.toggle('sel',+li.dataset.i===sel))}
-function setDeck(list,label){deck=list;src=label;renderDeck();run()}
+function setDeck(list,label){deck=list;src=label;$('addG').hidden=true;renderDeck();run()}
 
 // ---- GitHub
 function parseRepo(v){
@@ -303,7 +324,8 @@ async function loadRepo(){
     await Promise.all(Array.from({length:8},async()=>{while(q.length){const j=q.shift();const res=await fetch(raw+j.t.path.split('/').map(encodeURIComponent).join('/'));if(!res.ok)throw new Error('Download non riuscito: '+j.t.path);
       const isT=TEXT.test(j.t.path)||CODE.test(j.t.path)||/SKILL\.md$/.test(j.t.path);got.set(j.t.path,isT?await res.text():new Uint8Array(await res.arrayBuffer()));m.textContent=`Scarico i file… ${++done} di ${jobs.length}`}}));
     const list=roots.map(r=>{const pre=r?r+'/':'';const files={};for(const j of jobs)if(j.r===r&&j.t.path!==pre+'SKILL.md')files[j.t.path.slice(pre.length)]=got.get(j.t.path);return mkSkill(got.get(pre+'SKILL.md'),files,r.split('/').pop()||p.r)});
-    setDeck(list,`github.com/${p.o}/${p.r} @ ${br}${p.sub?' / '+p.sub:''}`);m.textContent=`${list.length} skill caricate.`;
+    setDeck(list,`github.com/${p.o}/${p.r} @ ${br}${p.sub?' / '+p.sub:''}`);
+    $('addGl').href=`https://github.com/${GALLERY_REPO}/issues/new?template=gallery.yml&title=${encodeURIComponent('[gallery] '+p.o+'/'+p.r)}&repo=${encodeURIComponent(p.o+'/'+p.r)}`;$('addG').hidden=G.some(e=>e.repo.toLowerCase()===(p.o+'/'+p.r).toLowerCase());m.textContent=`${list.length} skill caricate.`;
   }catch(e){m.textContent=e instanceof TypeError?'Il browser ha bloccato la richiesta a GitHub. Succede nell\'anteprima dentro Claude: usa il sito pubblicato oppure la scheda Cartella.':e.message}
   finally{b.disabled=false}
 }
@@ -360,6 +382,27 @@ $('zip').onclick=async()=>{if(!out.length)return;
   if(!window.claude){const a=document.createElement('a');a.href=URL.createObjectURL(zip(out));a.download='pluganything.zip';a.click();return}
   if(!dl){$('msg').textContent='Download non disponibile in questa vista: usa Copia su ogni file.';return}
   try{await dl.save({filename:'pluganything.zip',data:zip(out)});$('msg').textContent=''}catch(err){$('msg').textContent=err&&err.code==='declined'?'Download annullato.':'Download non riuscito: usa Copia.'}};
+
+// ---- gallery (solo sul sito pubblicato: legge gallery/index.json)
+let G=[];
+const col=v=>v>=85?'var(--fa)':v>=60?'var(--fb)':'var(--fc)';
+function renderGallery(){
+  const q=$('gq').value.trim().toLowerCase(),k=$('gsort').value;
+  const list=G.filter(e=>!q||e.repo.toLowerCase().includes(q)||(e.description||'').toLowerCase().includes(q)||e.skills.some(s=>s.name.toLowerCase().includes(q)))
+    .sort((a,b)=>k==='stars'?b.stars-a.stars:k==='recent'?(b.analyzed_at||'').localeCompare(a.analyzed_at||''):(b.plugin[k]??0)-(a.plugin[k]??0));
+  $('ggrid').innerHTML=list.map(e=>{const keys=Object.keys(e.plugin).filter(x=>x!=='claude-code');
+    return `<article class="gc"><h3><a href="${esc(e.url)}" rel="noopener">${esc(e.repo)}</a></h3>
+    <div class="meta">★ ${esc(e.stars)} · ${esc(e.skills.length)} skill · licenza ${esc(e.license)} · ${e.source==='crawler'?'trovato dal crawler':'richiesto dal sito'} · ${esc(e.analyzed_at)}</div>
+    ${e.description?`<div style="font-size:14px">${esc(e.description)}</div>`:''}
+    <div class="bars">${keys.map(x=>{const v=e.plugin[x];return `<span>${esc(LNAME[x]||x)}</span><i><b style="width:${+v}%;background:${col(+v)}"></b></i><span>${esc(v)}</span>`}).join('')}</div>
+    <div class="row" style="margin:4px 0 0"><button class="pri" data-g="${esc(e.repo)}">Converti e scarica</button></div></article>`}).join('')||'<p class="note">Nessun repo trovato.</p>';
+}
+const LNAME={'codex':'Codex CLI','gemini-cli':'Gemini CLI','cursor':'Cursor','copilot':'Copilot','windsurf':'Windsurf','cline':'Cline','chatgpt':'ChatGPT','api':'API generica','claude-code':'Claude Code'};
+$('gsort').innerHTML='<option value="stars">Stelle</option><option value="recent">Analisi recenti</option>'+Object.keys(LNAME).filter(k=>k!=='claude-code').map(k=>`<option value="${k}">Punteggio ${esc(LNAME[k])}</option>`).join('');
+$('gq').addEventListener('input',renderGallery);$('gsort').addEventListener('change',renderGallery);
+$('ggrid').addEventListener('click',e=>{const b=e.target.closest('button[data-g]');if(!b)return;$('repo').value=b.dataset.g;document.querySelector('[data-p=pRepo]').click();window.scrollTo({top:0,behavior:'smooth'});loadRepo()});
+if(!window.claude)fetch('gallery/index.json').then(r=>r.ok?r.json():[]).then(d=>{if(!Array.isArray(d)||!d.length)return;G=d;$('gallery').hidden=false;
+  $('gSum').textContent=`${d.length} repo analizzati, ${d.reduce((a,e)=>a+e.skills.length,0)} skill. Il download genera le punch card dal repo originale.`;renderGallery()}).catch(()=>{});
 
 $('md').value=SAMPLE;
 setDeck([mkSkill(SAMPLE,SAMPLE_FILES)],'esempio: skill utm-builder di prova');

@@ -257,6 +257,22 @@ def confidence(score: int) -> str:
     return "alta" if score >= 85 else "media" if score >= 60 else "bassa"
 
 
+def plugin_score(scores: list[int]) -> int:
+    """Porting del plugin intero: 70% media delle skill + 30% skill più debole."""
+    if not scores:
+        return 0
+    return int(0.7 * sum(scores) / len(scores) + 0.3 * min(scores) + 0.5)
+
+
+def analysis(report: list) -> dict:
+    """Analisi in formato dati (per la gallery e per --json)."""
+    skills = [{"name": sk.name, "slug": sk.slug, "description": sk.description, "class": fidelity(sk)[0],
+               "requirements": list(req.values()),
+               "scores": {k: compat(req, LLMS[k][1]) for k in LLMS}} for sk, req in report]
+    plugin = {k: plugin_score([s["scores"][k] for s in skills]) for k in LLMS}
+    return {"llms": {k: v[0] for k, v in LLMS.items()}, "plugin": plugin, "skills": skills}
+
+
 def compat_report(report: list) -> str:
     keys = list(LLMS)
     head = "| Skill | " + " | ".join(LLMS[k][0] for k in keys) + " |\n|---|" + "---:|" * len(keys) + "\n"
@@ -267,12 +283,13 @@ def compat_report(report: list) -> str:
             sc = compat(req, LLMS[k][1]); tot[k] += sc
             cells.append(f"{sc} {confidence(sc)}")
         rows.append(f"| {sk.name} | " + " | ".join(cells) + " |")
-    n = max(1, len(report))
-    avg = "| **Media repo** | " + " | ".join(f"**{int(tot[k]/n + .5)}** {confidence(int(tot[k]/n + .5))}" for k in keys) + " |"
+    an = analysis(report)
+    avg = "| **Plugin intero** | " + " | ".join(f"**{an['plugin'][k]}** {confidence(an['plugin'][k])}" for k in keys) + " |"
     det = "\n".join(f"- **{sk.name}**: {', '.join(req.values()) or 'solo testo, nessun requisito speciale'}" for sk, req in report)
     return ("## Compatibilità per LLM\n\n"
             "Punteggio 0-100 di funzionamento atteso, con confidenza (alta ≥ 85, media 60-84, bassa < 60). "
-            "È una stima statica: confronta i requisiti rilevati nella skill con le capacità note di ogni tool.\n\n"
+            "È una stima statica: confronta i requisiti rilevati nella skill con le capacità note di ogni tool. "
+            "Il punteggio del plugin intero è 70% media delle skill + 30% skill più debole.\n\n"
             + head + "\n".join(rows) + "\n" + avg + "\n\n### Requisiti rilevati\n\n" + det + "\n")
 
 
@@ -415,6 +432,7 @@ def main(argv=None):
     ap.add_argument("--zip", action="store_true", help="crea anche un archivio .zip dell'output")
     ap.add_argument("--list", action="store_true", help="mostra i target")
     ap.add_argument("--analyze", action="store_true", help="solo analisi di compatibilità, senza generare le punch card")
+    ap.add_argument("--json", type=Path, help="scrive l'analisi anche in JSON (per la gallery)")
     a = ap.parse_args(argv)
 
     if a.list or not a.paths:
@@ -447,6 +465,10 @@ def main(argv=None):
             print(f"✓ {sk.name}  [classe {cls}: {FID_LABEL[cls]}]" + (f" — {', '.join(why)}" if why else ""))
         rows = "\n".join(f"| {sk.name} | **{c}** | {FID_LABEL[c]} | {', '.join(w) or '-'} |" for sk, c, w, _ in report)
         comp = compat_report([(sk, r) for sk, _, _, r in report])
+        if a.json:
+            import json
+            a.json.parent.mkdir(parents=True, exist_ok=True)
+            a.json.write_text(json.dumps(analysis([(sk, r) for sk, _, _, r in report]), ensure_ascii=False, indent=1), encoding="utf-8")
         out.write("PUNCHCARDS.md",
                   "# Punch card generate\n\n"
                   "Classe di fedeltà delle regole statiche (Cursor, Copilot instructions, Windsurf, Cline, ChatGPT, system prompt). "

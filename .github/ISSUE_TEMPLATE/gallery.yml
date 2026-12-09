@@ -1,0 +1,13 @@
+name: Aggiungi alla gallery
+description: Analizza un repo pubblico di skill o plugin Claude e aggiungilo alla gallery di Plug-Anything.
+title: "[gallery] "
+labels: ["gallery"]
+body:
+  - type: input
+    id: repo
+    attributes:
+      label: Repository
+      description: owner/repo oppure URL github.com (deve essere pubblico e contenere almeno un SKILL.md)
+      placeholder: simonediroma/cdp
+    validations:
+      required: true
