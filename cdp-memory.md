@@ -29,7 +29,7 @@ belong in `project-spec.md` alone.
 |------|------------|------|
 | Punch card | Traduzione di una skill/plugin Claude nel formato nativo di un LLM o tool di destinazione | 2026-12-09 |
 | Classe di fedeltà a/b/c | a = si trasferisce pulita come testo; b = perde fedeltà (script, comandi, web, altre skill); c = serve supporto dinamico (dialogo, subagent, MCP). Dalla matrice Osmani del CDP | 2026-12-09 |
-| Punteggio di compatibilità | Stima statica 0-100 di funzionamento atteso di un componente su un target, con confidenza alta/media/bassa | 2026-12-09 |
+| Punteggio di compatibilità | Punteggio 0-100 **misurato** da test automatico di un componente su un target, con confidenza alta/media/bassa; la stima statica è solo anteprima (ridefinito v2.0) | 2026-12-09 |
 | Plugin intero | Punteggio del plugin: 70% media dei componenti + 30% componente più debole | 2026-12-09 |
 
 ## Architectural Decisions
@@ -42,10 +42,11 @@ belong in `project-spec.md` alone.
 
 | Promise | Context | Date |
 |---------|---------|------|
-| Aggiungere ai target Muse (Meta), Dots (OpenAI), Duet (Anthropic) in §3 e §7, con formati da verificare in §10 | Richiesta utente durante il ciclo 1 di demolizione: da applicare con /cdp:integrate | 2026-12-09 |
+| ~~Aggiungere ai target Muse (Meta), Dots (OpenAI), Duet (Anthropic)~~ — RISOLTA in v2.0 (§3, §10) | Richiesta utente durante il ciclo 1 | 2026-12-09 |
 
 ## Session Log
 
 | Date | Completed work | Next step |
 |------|----------------|-----------|
 | 2026-12-09 | Onboarding: project-spec.md v1.0 (draft unhardened). 9 risposte confermate, metrica = download; 8 limiti dichiarati in §10. Codice esistente = prototipo esplorativo | /cdp:demolish (primo ciclo) |
+| 2026-12-09 | Integrate ciclo 1: 6 issue + 1 limite accettato + target Muse/Dots/Duet/open-weight; spec v2.0 hardened | Freeze, poi /cdp:arch-init e /cdp:spec-to-code (opzionale: 2° ciclo con il CFO) |
