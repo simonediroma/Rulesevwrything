@@ -42,7 +42,7 @@ belong in `project-spec.md` alone.
 
 | Promise | Context | Date |
 |---------|---------|------|
-| | | |
+| Aggiungere ai target Muse (Meta), Dots (OpenAI), Duet (Anthropic) in §3 e §7, con formati da verificare in §10 | Richiesta utente durante il ciclo 1 di demolizione: da applicare con /cdp:integrate | 2026-12-09 |
 
 ## Session Log
 
