@@ -188,33 +188,92 @@ def inline_text_files(sk: Skill, budget: int) -> tuple[str, list[str]]:
 #   b = funziona ma perde fedeltà (script, comandi, dati live, altre skill)
 #   c = serve supporto dinamico (dialogo, subagent/isolamento, tool esterni)
 FIDELITY_RULES = [
-    ("c", r"one question at a time|una domanda alla volta|ask the (user|author)|chiedi all.utente|wait for (the )?(user|author)|\binterview|AskUserQuestion|request_decision|one (question|criticism|item) (at a time|per turn)|at a time\\b.{0,40}\\b(turn|answer)|per turn|evaluates? (the )?(user.s |operator.s )?responses?|wait(s|ing)? for (a |the )?(response|answer|reply)",
+    ("dialog", "c", r"one question at a time|una domanda alla volta|ask the (user|author)|chiedi all.utente|wait for (the )?(user|author)|\binterview|AskUserQuestion|request_decision|one (question|criticism|item) (at a time|per turn)|at a time\\b.{0,40}\\b(turn|answer)|per turn|evaluates? (the )?(user.s |operator.s )?responses?|wait(s|ing)? for (a |the )?(response|answer|reply)",
      "dialogo interattivo con l'utente"),
-    ("c", r"sub-?agents?\b|Agent tool|fresh[- ]context|context isolation|spawn(s|ing)? (a|an|the) (agent|reviewer)",
+    ("subagent", "c", r"sub-?agents?\b|Agent tool|fresh[- ]context|context isolation|spawn(s|ing)? (a|an|the) (agent|reviewer)",
      "subagent o isolamento di contesto"),
-    ("c", r"mcp__|\bMCP\b|connectors?\b|Jira|Confluence|Google Drive|Slack|Gmail",
+    ("mcp", "c", r"mcp__|\bMCP\b|connectors?\b|Jira|Confluence|Google Drive|Slack|Gmail",
      "tool esterni / connettori"),
-    ("b", r"web ?search|WebFetch|search the web|cerca (sul|nel) web|latest version|up-to-date",
+    ("web", "b", r"web ?search|WebFetch|search the web|cerca (sul|nel) web|latest version|up-to-date",
      "dati live dal web"),
-    ("b", r"```(bash|sh|shell|console)|\bpip install|\bnpm (i|install|run)\b|\bnpx |\bpython3? [\w./-]+\.py",
+    ("commands", "b", r"```(bash|sh|shell|console)|\bpip install|\bnpm (i|install|run)\b|\bnpx |\bpython3? [\w./-]+\.py",
      "esegue comandi"),
-    ("b", r"(?<![\w-])/[a-z][\w-]*:[a-z][\w-]*\b|Skill tool|invoke the [\w-]+ skill",
+    ("skillref", "b", r"(?<![\w-])/[a-z][\w-]*:[a-z][\w-]*\b|Skill tool|invoke the [\w-]+ skill",
      "richiama altre skill o comandi"),
 ]
 SCRIPT_EXT = {".py", ".js", ".ts", ".sh", ".mjs", ".rb", ".ps1"}
 
 
-def fidelity(sk: Skill) -> tuple[str, list[str]]:
-    reasons, cls = [], "a"
+def requirements(sk: Skill) -> dict[str, str]:
+    """Requisiti rilevati nella skill: chiave -> motivo leggibile."""
     text = sk.description + "\n" + sk.body
-    for c, pat, why in FIDELITY_RULES:
-        if re.search(pat, text, re.I):
-            reasons.append(why)
-            cls = max(cls, c)
+    req = {k: why for k, _, pat, why in FIDELITY_RULES if re.search(pat, text, re.I)}
     if any(f.suffix.lower() in SCRIPT_EXT for f in sk.files):
-        reasons.append("include script da eseguire")
+        req["scripts"] = "include script da eseguire"
+    if len(sk.body) > RULE_SOFT_LIMIT:
+        req["longtext"] = f"testo lungo ({len(sk.body):,} caratteri)".replace(",", ".")
+    return req
+
+
+def fidelity(sk: Skill) -> tuple[str, list[str]]:
+    req, cls = requirements(sk), "a"
+    for k, c, _, _ in FIDELITY_RULES:
+        if k in req:
+            cls = max(cls, c)
+    if "scripts" in req:
         cls = max(cls, "b")
-    return cls, reasons
+    return cls, [v for k, v in req.items() if k != "longtext"]
+
+
+# ---------------------------------------------------------------- compatibilità per LLM
+# Capacità stimate di ogni LLM/tool (1 = sì, 0.5 = parziale, 0 = no). Stime da verificare
+# e aggiornare: i tool cambiano spesso. "native" = legge SKILL.md così com'è.
+LLMS = {
+    "claude-code": ("Claude Code", dict(native=1, dialog=1, subagent=1, mcp=1, web=1, commands=1, skillref=1, longtext=1)),
+    "codex":       ("Codex CLI",   dict(native=1, dialog=1, subagent=.5, mcp=1, web=1, commands=1, skillref=.5, longtext=1)),
+    "gemini-cli":  ("Gemini CLI",  dict(native=1, dialog=1, subagent=.5, mcp=1, web=1, commands=1, skillref=.5, longtext=1)),
+    "cursor":      ("Cursor",      dict(native=1, dialog=1, subagent=.5, mcp=1, web=1, commands=1, skillref=.5, longtext=1)),
+    "copilot":     ("Copilot",     dict(native=1, dialog=1, subagent=1, mcp=1, web=1, commands=1, skillref=.5, longtext=1)),
+    "windsurf":    ("Windsurf",    dict(native=0, dialog=1, subagent=0, mcp=1, web=1, commands=1, skillref=0, longtext=.5)),
+    "cline":       ("Cline",       dict(native=.5, dialog=1, subagent=.5, mcp=1, web=.5, commands=1, skillref=0, longtext=1)),
+    "chatgpt":     ("ChatGPT",     dict(native=0, dialog=1, subagent=0, mcp=.5, web=1, commands=.5, skillref=0, longtext=0)),
+    "api":         ("API generica", dict(native=0, dialog=.5, subagent=0, mcp=.5, web=0, commands=0, skillref=0, longtext=1)),
+}
+WEIGHTS = dict(dialog=20, subagent=35, mcp=35, web=15, commands=20, scripts=20, skillref=15, longtext=15)
+
+
+def compat(req: dict, caps: dict) -> int:
+    """Punteggio 0-100 di funzionamento atteso della skill su un LLM."""
+    pen = 0.0
+    for k in req:
+        cap = caps["commands"] if k == "scripts" else caps.get(k, 1)
+        if k == "longtext" and caps["native"] == 1:
+            cap = 1                                    # caricamento progressivo nativo
+        pen += WEIGHTS[k] * (1 - cap)
+    return max(0, int(100 - pen + 0.5))          # arrotondamento come Math.round (JS)
+
+
+def confidence(score: int) -> str:
+    return "alta" if score >= 85 else "media" if score >= 60 else "bassa"
+
+
+def compat_report(report: list) -> str:
+    keys = list(LLMS)
+    head = "| Skill | " + " | ".join(LLMS[k][0] for k in keys) + " |\n|---|" + "---:|" * len(keys) + "\n"
+    rows, tot = [], {k: 0 for k in keys}
+    for sk, req in report:
+        cells = []
+        for k in keys:
+            sc = compat(req, LLMS[k][1]); tot[k] += sc
+            cells.append(f"{sc} {confidence(sc)}")
+        rows.append(f"| {sk.name} | " + " | ".join(cells) + " |")
+    n = max(1, len(report))
+    avg = "| **Media repo** | " + " | ".join(f"**{int(tot[k]/n + .5)}** {confidence(int(tot[k]/n + .5))}" for k in keys) + " |"
+    det = "\n".join(f"- **{sk.name}**: {', '.join(req.values()) or 'solo testo, nessun requisito speciale'}" for sk, req in report)
+    return ("## Compatibilità per LLM\n\n"
+            "Punteggio 0-100 di funzionamento atteso, con confidenza (alta ≥ 85, media 60-84, bassa < 60). "
+            "È una stima statica: confronta i requisiti rilevati nella skill con le capacità note di ogni tool.\n\n"
+            + head + "\n".join(rows) + "\n" + avg + "\n\n### Requisiti rilevati\n\n" + det + "\n")
 
 
 FID_LABEL = {"a": "si trasferisce pulita", "b": "funziona ma perde fedeltà", "c": "serve supporto dinamico"}
@@ -355,6 +414,7 @@ def main(argv=None):
     ap.add_argument("-t", "--targets", default="all", help="lista separata da virgole oppure 'all'")
     ap.add_argument("--zip", action="store_true", help="crea anche un archivio .zip dell'output")
     ap.add_argument("--list", action="store_true", help="mostra i target")
+    ap.add_argument("--analyze", action="store_true", help="solo analisi di compatibilità, senza generare le punch card")
     a = ap.parse_args(argv)
 
     if a.list or not a.paths:
@@ -379,20 +439,26 @@ def main(argv=None):
         for md in skills:
             sk = load_skill(md)
             cls, why = fidelity(sk)
-            report.append((sk, cls, why))
+            report.append((sk, cls, why, requirements(sk)))
             if not sk.description:
                 out.warnings.append(f"{sk.slug}: manca 'description' nel frontmatter")
-            for t in targets:
+            for t in ([] if a.analyze else targets):
                 TARGETS[t](sk, out)
             print(f"✓ {sk.name}  [classe {cls}: {FID_LABEL[cls]}]" + (f" — {', '.join(why)}" if why else ""))
-        rows = "\n".join(f"| {sk.name} | **{c}** | {FID_LABEL[c]} | {', '.join(w) or '-'} |" for sk, c, w in report)
+        rows = "\n".join(f"| {sk.name} | **{c}** | {FID_LABEL[c]} | {', '.join(w) or '-'} |" for sk, c, w, _ in report)
+        comp = compat_report([(sk, r) for sk, _, _, r in report])
         out.write("PUNCHCARDS.md",
                   "# Punch card generate\n\n"
                   "Classe di fedeltà delle regole statiche (Cursor, Copilot instructions, Windsurf, Cline, ChatGPT, system prompt). "
                   "Le copie native in `.agents/skills/` e `.github/skills/` mantengono il caricamento dinamico.\n\n"
                   "- **a** si trasferisce pulita come testo\n- **b** funziona ma perde fedeltà: serve un ambiente che esegua script/comandi o dati live\n"
                   "- **c** serve supporto dinamico: dialogo, subagent, connettori. Preferisci il formato nativo SKILL.md\n\n"
-                  "| Skill | Classe | Significato | Motivi |\n|---|---|---|---|\n" + rows + "\n")
+                  "| Skill | Classe | Significato | Motivi |\n|---|---|---|---|\n" + rows + "\n\n" + comp)
+        print()
+        keys = list(LLMS)
+        print(f"{'skill':24}" + "".join(f"{LLMS[k][0][:11]:>12}" for k in keys))
+        for sk, _, _, r in report:
+            print(f"{sk.name[:23]:24}" + "".join(f"{compat(r, LLMS[k][1]):>12}" for k in keys))
     for w in out.warnings:
         print("  ! " + w)
     if a.zip:

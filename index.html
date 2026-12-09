@@ -62,6 +62,7 @@ button:disabled{opacity:.5;cursor:wait}
 .tree li.f:hover{background:var(--bg)}
 .tree li.sel{background:var(--bg);border-left-color:var(--acc)}
 .tree small{color:var(--mut)}
+.scroll{overflow-x:auto}
 .prev{border:1px solid var(--line);border-radius:8px;background:var(--bg);display:flex;flex-direction:column;max-height:660px}
 .prev .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;padding:8px 8px 8px 12px;border-bottom:1px solid var(--line)}
 .prev code{font:13px "Geist Mono",monospace;overflow-wrap:anywhere}
@@ -70,6 +71,12 @@ button:disabled{opacity:.5;cursor:wait}
 .warn li{padding:6px 10px;border-left:3px solid var(--acc);background:color-mix(in srgb,var(--acc) 9%,transparent);margin-top:6px;border-radius:0 6px 6px 0}
 .note{font-size:13px;color:var(--mut);margin:8px 0 0}
 .msg{font-size:14px;color:var(--accink);min-height:1.4em}
+.mx{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}
+.mx th,.mx td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+.mx th:first-child{text-align:left;font-weight:500;white-space:normal;min-width:9em}
+.mx thead th{font-weight:500;font-size:13px;color:var(--mut);vertical-align:bottom}
+.mx tfoot th,.mx tfoot td{font-weight:700;border-top:2px solid var(--ink)}
+.sc.sa{background:color-mix(in srgb,var(--fa) 16%,transparent)}.sc.sm{background:color-mix(in srgb,var(--fb) 18%,transparent)}.sc.sb{background:color-mix(in srgb,var(--fc) 18%,transparent)}
 .legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--mut);margin:10px 0 0}
 @media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}#outCol{order:-1}}
 @media(max-width:600px){.out{grid-template-columns:minmax(0,1fr)}.tree{max-height:260px}}
@@ -121,6 +128,12 @@ button:disabled{opacity:.5;cursor:wait}
   </section>
   </div>
   <div class="col" id="outCol">
+  <section class="card" aria-label="Analisi">
+    <h2>Analisi: funzionerà su ogni LLM?</h2>
+    <p class="note" id="mxSum" style="margin:0 0 10px;color:var(--ink)"></p>
+    <div class="scroll" id="matrix"></div>
+    <div class="legend"><span><b class="fa">≥ 85</b> confidenza alta</span><span><b class="fb">60-84</b> media</span><span><b class="fc">&lt; 60</b> bassa</span><span>Stima statica: requisiti della skill confrontati con le capacità note dei tool.</span></div>
+  </section>
   <section class="card" aria-label="Uscita">
     <div class="row" style="justify-content:space-between;margin-top:0"><h2 style="margin:0">4. Punch card generate</h2><button id="zip" class="pri">Scarica .zip</button></div>
     <div class="msg" id="msg"></div>
@@ -162,12 +175,16 @@ const T=[
  ["agents-md","AGENTS.md"],["gemini","GEMINI.md"],["chatgpt","ChatGPT / Gem / Project"],["system-prompt","System prompt API"]];
 // Stesse regole di pluganything.py (classi dalla matrice CDP)
 const FID=[
- ["c",/one question at a time|una domanda alla volta|ask the (user|author)|chiedi all.utente|wait for (the )?(user|author)|\binterview|AskUserQuestion|request_decision|one (question|criticism|item) (at a time|per turn)|at a time\b.{0,40}\b(turn|answer)|per turn|evaluates? (the )?(user.s |operator.s )?responses?|wait(s|ing)? for (a |the )?(response|answer|reply)/i,"dialogo interattivo con l'utente"],
- ["c",/sub-?agents?\b|Agent tool|fresh[- ]context|context isolation|spawn(s|ing)? (a|an|the) (agent|reviewer)/i,"subagent o isolamento di contesto"],
- ["c",/mcp__|\bMCP\b|connectors?\b|Jira|Confluence|Google Drive|Slack|Gmail/i,"tool esterni / connettori"],
- ["b",/web ?search|WebFetch|search the web|cerca (sul|nel) web|latest version|up-to-date/i,"dati live dal web"],
- ["b",/```(bash|sh|shell|console)|\bpip install|\bnpm (i|install|run)\b|\bnpx |\bpython3? [\w./-]+\.py/i,"esegue comandi"],
- ["b",/(?<![\w-])\/[a-z][\w-]*:[a-z][\w-]*\b|Skill tool|invoke the [\w-]+ skill/i,"richiama altre skill o comandi"]];
+ ["dialog","c",/one question at a time|una domanda alla volta|ask the (user|author)|chiedi all.utente|wait for (the )?(user|author)|\binterview|AskUserQuestion|request_decision|one (question|criticism|item) (at a time|per turn)|at a time\b.{0,40}\b(turn|answer)|per turn|evaluates? (the )?(user.s |operator.s )?responses?|wait(s|ing)? for (a |the )?(response|answer|reply)/i,"dialogo interattivo con l'utente"],
+ ["subagent","c",/sub-?agents?\b|Agent tool|fresh[- ]context|context isolation|spawn(s|ing)? (a|an|the) (agent|reviewer)/i,"subagent o isolamento di contesto"],
+ ["mcp","c",/mcp__|\bMCP\b|connectors?\b|Jira|Confluence|Google Drive|Slack|Gmail/i,"tool esterni / connettori"],
+ ["web","b",/web ?search|WebFetch|search the web|cerca (sul|nel) web|latest version|up-to-date/i,"dati live dal web"],
+ ["commands","b",/```(bash|sh|shell|console)|\bpip install|\bnpm (i|install|run)\b|\bnpx |\bpython3? [\w./-]+\.py/i,"esegue comandi"],
+ ["skillref","b",/(?<![\w-])\/[a-z][\w-]*:[a-z][\w-]*\b|Skill tool|invoke the [\w-]+ skill/i,"richiama altre skill o comandi"]];
+const LLMS=[["Claude Code",{native:1,dialog:1,subagent:1,mcp:1,web:1,commands:1,skillref:1,longtext:1}],["Codex CLI",{native:1,dialog:1,subagent:.5,mcp:1,web:1,commands:1,skillref:.5,longtext:1}],["Gemini CLI",{native:1,dialog:1,subagent:.5,mcp:1,web:1,commands:1,skillref:.5,longtext:1}],["Cursor",{native:1,dialog:1,subagent:.5,mcp:1,web:1,commands:1,skillref:.5,longtext:1}],["Copilot",{native:1,dialog:1,subagent:1,mcp:1,web:1,commands:1,skillref:.5,longtext:1}],["Windsurf",{native:0,dialog:1,subagent:0,mcp:1,web:1,commands:1,skillref:0,longtext:.5}],["Cline",{native:.5,dialog:1,subagent:.5,mcp:1,web:.5,commands:1,skillref:0,longtext:1}],["ChatGPT",{native:0,dialog:1,subagent:0,mcp:.5,web:1,commands:.5,skillref:0,longtext:0}],["API generica",{native:0,dialog:.5,subagent:0,mcp:.5,web:0,commands:0,skillref:0,longtext:1}]];
+const W={dialog:20,subagent:35,mcp:35,web:15,commands:20,scripts:20,skillref:15,longtext:15};
+const compat=(req,c)=>{let p=0;for(const k in req){let cap=k==='scripts'?c.commands:(c[k]??1);if(k==='longtext'&&c.native===1)cap=1;p+=W[k]*(1-cap)}return Math.max(0,Math.round(100-p))};
+const conf=s=>s>=85?'alta':s>=60?'media':'bassa';
 const FL={a:"si trasferisce pulita",b:"funziona ma perde fedeltà",c:"serve supporto dinamico"};
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -191,10 +208,11 @@ function parseFM(raw){
 function mkSkill(raw,files,fallback){
   const[meta,b]=parseFM(raw);const name=String(meta.name||fallback||'skill');
   const desc=String(meta.description||'').replace(/\s+/g,' ').trim(),body=b.trim()+'\n';
-  let cls='a';const why=[];const txt=desc+'\n'+body;
-  for(const[c,re,w]of FID)if(re.test(txt)){why.push(w);if(c>cls)cls=c}
-  if(Object.keys(files).some(f=>CODE.test(f))){why.push('include script da eseguire');if(cls<'b')cls='b'}
-  return{name,desc,body,raw,files,cls,why,on:true,slug:name.toLowerCase().replace(/[^a-z0-9-]+/g,'-').replace(/^-|-$/g,'')||'skill'};
+  let cls='a';const why=[],req={};const txt=desc+'\n'+body;
+  for(const[k,c,re,w]of FID)if(re.test(txt)){why.push(w);req[k]=w;if(c>cls)cls=c}
+  if(Object.keys(files).some(f=>CODE.test(f))){why.push('include script da eseguire');req.scripts='include script da eseguire';if(cls<'b')cls='b'}
+  if(body.length>LIM_RULE)req.longtext='testo lungo ('+body.length.toLocaleString('it-IT')+' caratteri)';
+  return{name,desc,body,raw,files,cls,why,req,on:true,slug:name.toLowerCase().replace(/[^a-z0-9-]+/g,'-').replace(/^-|-$/g,'')||'skill'};
 }
 function rewrite(body,pre,fl){
   if(!fl.length)return body;
@@ -239,13 +257,22 @@ function run(){
     const[o,w]=convert(s,tg);warn.push(...w);
     for(const f of o){const prev=all.get(f.p);if(prev&&/(AGENTS|GEMINI)\.md$/.test(f.p))prev.t+='\n'+f.t;else if(!prev)all.set(f.p,{...f})}}
   if(on.length){const rows=on.map(s=>`| ${s.name} | **${s.cls}** | ${FL[s.cls]} | ${s.why.join(', ')||'-'} |`).join('\n');
-    all.set('PUNCHCARDS.md',{p:'PUNCHCARDS.md',g:'Report',t:`# Punch card generate\n\nClasse di fedeltà delle regole statiche. Le copie native SKILL.md mantengono il caricamento dinamico.\n\n- **a** si trasferisce pulita come testo\n- **b** funziona ma perde fedeltà: script, comandi, dati live, altre skill\n- **c** serve supporto dinamico: dialogo, subagent, connettori. Preferisci il formato nativo SKILL.md\n\n| Skill | Classe | Significato | Motivi |\n|---|---|---|---|\n${rows}\n${src?`\nSorgente: ${src}\n`:''}`})}
+    all.set('PUNCHCARDS.md',{p:'PUNCHCARDS.md',g:'Report',t:`# Punch card generate\n\nClasse di fedeltà delle regole statiche. Le copie native SKILL.md mantengono il caricamento dinamico.\n\n- **a** si trasferisce pulita come testo\n- **b** funziona ma perde fedeltà: script, comandi, dati live, altre skill\n- **c** serve supporto dinamico: dialogo, subagent, connettori. Preferisci il formato nativo SKILL.md\n\n| Skill | Classe | Significato | Motivi |\n|---|---|---|---|\n${rows}\n${src?`\nSorgente: ${src}\n`:''}\n## Compatibilità per LLM\n\nPunteggio 0-100 di funzionamento atteso, con confidenza (alta ≥ 85, media 60-84, bassa < 60). Stima statica: requisiti della skill confrontati con le capacità note di ogni tool.\n\n| Skill | ${LLMS.map(l=>l[0]).join(' | ')} |\n|---|${LLMS.map(()=>'---:').join('|')}|\n${on.map(s=>`| ${s.name} | ${LLMS.map(([,c])=>{const v=compat(s.req,c);return v+' '+conf(v)}).join(' | ')} |`).join('\n')}\n| **Media repo** | ${LLMS.map(([,c])=>{const v=Math.round(on.reduce((a,s)=>a+compat(s.req,c),0)/on.length);return `**${v}** ${conf(v)}`}).join(' | ')} |\n`})}
+  renderMatrix(on);
   const GO=['Report','Agent Skills','AGENTS.md','Copilot skill','Cursor','Copilot','Windsurf','Cline','Gemini','ChatGPT','System prompt'];out=[...all.values()].map((f,i)=>({...f,i})).sort((a,b)=>GO.indexOf(a.g)-GO.indexOf(b.g)||a.i-b.i);
   sel=Math.max(0,out.findIndex(f=>/\.(mdc|instructions\.md)$/.test(f.p)));
   $('mSk').textContent=on.length;$('mF').textContent=out.length;$('mW').textContent=warn.length;
   $('msg').textContent=!on.length?'Seleziona almeno una skill.':!tg.length?'Seleziona almeno un target.':'';
   let g='';$('tree').innerHTML=out.map((f,i)=>{const h=f.g!==g?`<li class="g">${esc(f.g)}</li>`:'';g=f.g;const n=typeof f.t==='string'?f.t.length.toLocaleString('it-IT')+' car.':'binario';return h+`<li class="f${i===sel?' sel':''}" data-i="${i}" tabindex="0">${esc(f.p)} <small>${n}</small></li>`}).join('');
   $('warn').innerHTML=warn.map(x=>`<li>${esc(x)}</li>`).join('');show();
+}
+function renderMatrix(on){
+  const box=$('matrix');if(!on.length){box.innerHTML='<p class="note">Seleziona almeno una skill.</p>';$('mxSum').textContent='';return}
+  const cell=v=>`<td class="sc s${conf(v)[0]}" title="${conf(v)}">${v}</td>`;
+  const avg=LLMS.map(([,c])=>Math.round(on.reduce((a,s)=>a+compat(s.req,c),0)/on.length));
+  box.innerHTML=`<table class="mx"><thead><tr><th>Skill</th>${LLMS.map(l=>`<th>${esc(l[0])}</th>`).join('')}</tr></thead><tbody>${on.map(s=>`<tr><th title="${esc(Object.values(s.req).join(', ')||'solo testo')}">${esc(s.name)}</th>${LLMS.map(([,c])=>cell(compat(s.req,c))).join('')}</tr>`).join('')}</tbody><tfoot><tr><th>Media repo</th>${avg.map(cell).join('')}</tr></tfoot></table>`;
+  const best=LLMS.map((l,i)=>[l[0],avg[i]]).filter(x=>x[0]!=='Claude Code').sort((a,b)=>b[1]-a[1]);
+  $('mxSum').textContent=`Fuori da Claude Code il mazzo gira meglio su ${best[0][0]} (${best[0][1]}) e peggio su ${best[best.length-1][0]} (${best[best.length-1][1]}).`;
 }
 function show(){const f=out[sel];$('pName').textContent=f?f.p:'';$('pBody').textContent=f?(typeof f.t==='string'?f.t:'(file binario, incluso nello .zip)'):'';document.querySelectorAll('#tree li.f').forEach(li=>li.classList.toggle('sel',+li.dataset.i===sel))}
 function setDeck(list,label){deck=list;src=label;renderDeck();run()}

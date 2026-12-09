@@ -1,8 +1,8 @@
 # Plug-Anything
 
-*Plug any skill into any LLM.* Come rust-anything porta qualsiasi app in Rust, Plug-Anything riscrive qualsiasi skill nel formato di qualsiasi LLM: un adattatore con una presa per ogni calcolatore.
-
 **Sito:** https://simonediroma.github.io/plug-anything/ (dopo aver rinominato il repo in `plug-anything` e attivato Pages)
+
+*Plug any skill into any LLM.* Come rust-anything porta qualsiasi app in Rust, Plug-Anything riscrive qualsiasi skill nel formato di qualsiasi LLM: un adattatore con una presa per ogni calcolatore.
 
 Converte una skill di Claude (`SKILL.md` + file di supporto) in regole per altri tool AI.
 
@@ -14,6 +14,7 @@ python pluganything.py ./mia-skill -o ./progetto            # tutti i target
 python pluganything.py ./skills/ -t cursor,copilot --zip   # più skill, solo alcuni target
 python pluganything.py gh:simonediroma/cdp                  # da repo GitHub pubblico
 python pluganything.py gh:owner/repo@main/skills -t cursor  # branch + sottocartella
+python pluganything.py gh:owner/repo --analyze                # solo analisi di compatibilità
 python pluganything.py --list                               # elenco target
 ```
 Input: cartella con SKILL.md, file SKILL.md, `.zip`/`.skill`, cartella con più skill, o repo GitHub pubblico (`gh:owner/repo` o URL).
@@ -40,5 +41,9 @@ Ogni skill viene classificata (heuristica sul testo, regole dalla matrice CDP) e
 - **a** si trasferisce pulita come testo statico
 - **b** funziona ma perde fedeltà: script, comandi, dati live, richiami ad altre skill
 - **c** serve supporto dinamico: dialogo interattivo, subagent, connettori. Meglio il formato nativo SKILL.md
+
+## Analisi di compatibilità per LLM
+Prima di convertire, ogni skill riceve un punteggio 0-100 di funzionamento atteso su ogni LLM/tool (Claude Code, Codex CLI, Gemini CLI, Cursor, Copilot, Windsurf, Cline, ChatGPT, API generica), con confidenza **alta** (≥ 85), **media** (60-84) o **bassa** (< 60), più la media del repo.
+È una stima statica: i requisiti rilevati nella skill (dialogo, subagent, MCP, web, comandi, script, richiami ad altre skill, lunghezza) vengono confrontati con una tabella di capacità dei tool (`LLMS` nel codice, da aggiornare quando i tool cambiano). Tabella completa in `PUNCHCARDS.md`.
 
 `index.html` è la stessa logica in versione web (zero dipendenze): carica skill da repo GitHub pubblico, cartella o testo incollato. Il caricamento da GitHub funziona sul sito pubblicato, non nell'anteprima dentro Claude.
