@@ -1,18 +1,18 @@
-# Manifesto di Plugeverything
+# Manifesto di Plug-Anything
 
-*Plug every skill into every LLM.*
+*Plug any skill into any LLM.*
 
 ## Il nome
 
-**Plug**: un adattatore con una presa per ogni calcolatore. La stessa scheda si inserisce in Claude, GPT, Gemini o in un modello locale.
+**Plug**: un adattatore con una presa per ogni calcolatore. La stessa scheda si inserisce in Claude, GPT, Gemini o in un modello locale. "Plug" richiama anche *plugin*: il perimetro sono le skill e, più in generale, i plugin di Claude.
 
-**-everything**: va letto come nel meme *"Rewrite Everything in Rust"*, cioè **riscrivere** qualsiasi cosa in un altro formato. Non va letto come nelle raccolte "everything-claude-code", che *accumulano*. Plugeverything trasforma: riscrive ogni skill nella punch card di ogni LLM.
+**-Anything**: segue la famiglia "verbo + Anything" (Understand-Anything, CLI-Anything, rust-anything). Sono strumenti che **trasformano** qualsiasi cosa in un altro formato, non raccolte che accumulano. Plug-Anything riscrive qualsiasi skill nella punch card di qualsiasi LLM.
 
 ## Origine
 
 Il concetto nasce nel [Constructive Demolition Protocol](https://github.com/simonediroma/cdp) (CDP), in `cdp-foundations.md` §F6 e nella lezione 06 del minicorso: **il manifesto come punch card**. Il manifesto CDP è un set di istruzioni autosufficiente. Se lo dai a un LLM abbastanza capace, quell'LLM esegue il protocollo, come una scheda perforata faceva girare lo stesso programma su qualsiasi macchina compatibile.
 
-Plugeverything prende quell'idea, nata per un solo documento, e la applica a **ogni skill**.
+Plug-Anything prende quell'idea, nata per un solo documento, e la applica a **ogni skill**.
 
 ## La skill è una scheda perforata
 
@@ -35,7 +35,7 @@ Una skill scritta solo per Claude ha entrambi i rischi. In più ogni lettore di 
 
 ## I due test della punch card
 
-Ogni scheda che Plugeverything genera deve superare i due test operativi del CDP (Phase 0):
+Ogni scheda che Plug-Anything genera deve superare i due test operativi del CDP (Phase 0):
 
 1. **Autoesplicativa.** L'LLM non può dare per scontato nulla che non sia scritto nella scheda. Per questo la conversione porta con sé la descrizione "quando usarla" e i file di supporto, e riscrive i percorsi perché puntino a file che esistono davvero.
 2. **Avvio da zero.** Una sessione nuova, la scheda e una cartella vuota devono bastare per lavorare. Se un formato non regge il contenuto, per esempio per il limite di caratteri, la scheda lo segnala. Non lo taglia in silenzio.
@@ -61,7 +61,7 @@ Il formato nativo viene prima di tutto. Codex, Gemini CLI, Cursor e Copilot legg
 ## In pratica
 
 ```bash
-python plugeverything.py ./mia-skill -o ./progetto
+python pluganything.py ./mia-skill -o ./progetto
 ```
 
 Entra una skill ed esce un mazzo di punch card: `.agents/skills/`, `.github/skills/`, `.cursor/rules/`, `.github/instructions/`, `.windsurf/rules/`, `.clinerules/`, `AGENTS.md`, `GEMINI.md`, `chatgpt/` e `system-prompts/`.

@@ -1,20 +1,20 @@
-# Plugeverything
+# Plug-Anything
 
-*Plug every skill into every LLM.* Come nel meme "Rewrite Everything in Rust": qui si riscrive ogni skill nel formato di ogni LLM, come un adattatore con una presa per ogni calcolatore.
+*Plug any skill into any LLM.* Come rust-anything porta qualsiasi app in Rust, Plug-Anything riscrive qualsiasi skill nel formato di qualsiasi LLM: un adattatore con una presa per ogni calcolatore.
 
-**Sito:** https://simonediroma.github.io/Plugeverything/ (dopo aver rinominato il repo e attivato Pages)
+**Sito:** https://simonediroma.github.io/plug-anything/ (dopo aver rinominato il repo in `plug-anything` e attivato Pages)
 
 Converte una skill di Claude (`SKILL.md` + file di supporto) in regole per altri tool AI.
 
-> La skill è la scheda perforata, l'LLM è il calcolatore. Plugeverything perfora una **punch card per ogni LLM**. Vedi [MANIFESTO.md](MANIFESTO.md).
+> La skill è la scheda perforata, l'LLM è il calcolatore. Plug-Anything perfora una **punch card per ogni LLM**. Vedi [MANIFESTO.md](MANIFESTO.md).
 
 ## Uso (CLI Python, nessuna dipendenza obbligatoria)
 ```bash
-python plugeverything.py ./mia-skill -o ./progetto            # tutti i target
-python plugeverything.py ./skills/ -t cursor,copilot --zip   # più skill, solo alcuni target
-python plugeverything.py gh:simonediroma/cdp                  # da repo GitHub pubblico
-python plugeverything.py gh:owner/repo@main/skills -t cursor  # branch + sottocartella
-python plugeverything.py --list                               # elenco target
+python pluganything.py ./mia-skill -o ./progetto            # tutti i target
+python pluganything.py ./skills/ -t cursor,copilot --zip   # più skill, solo alcuni target
+python pluganything.py gh:simonediroma/cdp                  # da repo GitHub pubblico
+python pluganything.py gh:owner/repo@main/skills -t cursor  # branch + sottocartella
+python pluganything.py --list                               # elenco target
 ```
 Input: cartella con SKILL.md, file SKILL.md, `.zip`/`.skill`, cartella con più skill, o repo GitHub pubblico (`gh:owner/repo` o URL).
 

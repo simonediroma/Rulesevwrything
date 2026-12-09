@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Plugeverything</title>
-<meta name="claude:search" content="Plugeverything trasforma le skill di Claude (SKILL.md con frontmatter e file di supporto) in punch card, cioè regole e istruzioni per altri strumenti AI: Cursor .mdc, GitHub Copilot instructions, Windsurf, Cline, AGENTS.md, GEMINI.md, istruzioni ChatGPT e system prompt. Si parte da un repository GitHub pubblico, da una cartella o da un SKILL.md incollato. Ogni skill riceve una classe di fedeltà a, b o c. Interfaccia a pannelli grigio alluminio con accento arancione.">
+<title>Plug-Anything</title>
+<meta name="claude:search" content="Plug-Anything trasforma le skill di Claude (SKILL.md con frontmatter e file di supporto) in punch card, cioè regole e istruzioni per altri strumenti AI: Cursor .mdc, GitHub Copilot instructions, Windsurf, Cline, AGENTS.md, GEMINI.md, istruzioni ChatGPT e system prompt. Si parte da un repository GitHub pubblico, da una cartella o da un SKILL.md incollato. Ogni skill riceve una classe di fedeltà a, b o c. Interfaccia a pannelli grigio alluminio con accento arancione.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;700&family=Geist+Mono&display=swap" rel="stylesheet">
 <style>
@@ -77,8 +77,8 @@ button:disabled{opacity:.5;cursor:wait}
 </head>
 <body>
 <div class="band"><header>
-  <div><h1>Plugeverything</h1>
-  <p style="color:var(--ink);font-weight:500;margin-top:4px">Plug every skill into every LLM.</p>
+  <div><h1>Plug-Anything</h1>
+  <p style="color:var(--ink);font-weight:500;margin-top:4px">Plug any skill into any LLM.</p>
   <p>La skill è la scheda perforata, l'LLM è il calcolatore. Scegli un repository o una cartella di skill di Claude ed esce una punch card per ogni tool: Cursor, Copilot, Windsurf, Cline, Codex, Gemini, ChatGPT e qualsiasi API.</p></div>
   <div class="meter"><div><b id="mSk">0</b><span>skill</span></div><div><b id="mF">0</b><span>file generati</span></div><div><b id="mW">0</b><span>avvisi</span></div></div>
 </header></div>
@@ -160,7 +160,7 @@ const T=[
  ["skills","Agent Skills (Codex, Gemini CLI, Cursor, OpenCode)"],["copilot-skill","Copilot skill nativa"],
  ["cursor","Cursor .mdc"],["copilot","Copilot .instructions.md"],["windsurf","Windsurf rules"],["cline","Cline .clinerules"],
  ["agents-md","AGENTS.md"],["gemini","GEMINI.md"],["chatgpt","ChatGPT / Gem / Project"],["system-prompt","System prompt API"]];
-// Stesse regole di plugeverything.py (classi dalla matrice CDP)
+// Stesse regole di pluganything.py (classi dalla matrice CDP)
 const FID=[
  ["c",/one question at a time|una domanda alla volta|ask the (user|author)|chiedi all.utente|wait for (the )?(user|author)|\binterview|AskUserQuestion|request_decision|one (question|criticism|item) (at a time|per turn)|at a time\b.{0,40}\b(turn|answer)|per turn|evaluates? (the )?(user.s |operator.s )?responses?|wait(s|ing)? for (a |the )?(response|answer|reply)/i,"dialogo interattivo con l'utente"],
  ["c",/sub-?agents?\b|Agent tool|fresh[- ]context|context isolation|spawn(s|ing)? (a|an|the) (agent|reviewer)/i,"subagent o isolamento di contesto"],
@@ -330,9 +330,9 @@ function zip(entries){const enc=new TextEncoder(),parts=[],cen=[];let off=0;
   const cs=cen.reduce((s,x)=>s+(x.byteLength??x.length),0),end=new DataView(new ArrayBuffer(22));end.setUint32(0,0x06054b50,true);end.setUint16(8,entries.length,true);end.setUint16(10,entries.length,true);end.setUint32(12,cs,true);end.setUint32(16,off,true);
   return new Blob([...parts,...cen,end],{type:'application/zip'})}
 $('zip').onclick=async()=>{if(!out.length)return;
-  if(!window.claude){const a=document.createElement('a');a.href=URL.createObjectURL(zip(out));a.download='plugeverything.zip';a.click();return}
+  if(!window.claude){const a=document.createElement('a');a.href=URL.createObjectURL(zip(out));a.download='pluganything.zip';a.click();return}
   if(!dl){$('msg').textContent='Download non disponibile in questa vista: usa Copia su ogni file.';return}
-  try{await dl.save({filename:'plugeverything.zip',data:zip(out)});$('msg').textContent=''}catch(err){$('msg').textContent=err&&err.code==='declined'?'Download annullato.':'Download non riuscito: usa Copia.'}};
+  try{await dl.save({filename:'pluganything.zip',data:zip(out)});$('msg').textContent=''}catch(err){$('msg').textContent=err&&err.code==='declined'?'Download annullato.':'Download non riuscito: usa Copia.'}};
 
 $('md').value=SAMPLE;
 setDeck([mkSkill(SAMPLE,SAMPLE_FILES)],'esempio: skill utm-builder di prova');
