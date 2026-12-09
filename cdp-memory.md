@@ -50,3 +50,4 @@ belong in `project-spec.md` alone.
 |------|----------------|-----------|
 | 2026-12-09 | Onboarding: project-spec.md v1.0 (draft unhardened). 9 risposte confermate, metrica = download; 8 limiti dichiarati in §10. Codice esistente = prototipo esplorativo | /cdp:demolish (primo ciclo) |
 | 2026-12-09 | Integrate ciclo 1: 6 issue + 1 limite accettato + target Muse/Dots/Duet/open-weight; spec v2.0 hardened | Freeze, poi /cdp:arch-init e /cdp:spec-to-code (opzionale: 2° ciclo con il CFO) |
+| 2026-12-09 | Spec v2.0 congelata (frozen) | /cdp:arch-init, poi /cdp:spec-to-code |

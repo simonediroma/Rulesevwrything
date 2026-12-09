@@ -1,10 +1,13 @@
 ---
 version: 2.0
-status: hardened
+status: frozen
 created: 2026-12-09
 last_demolition_cycle: 2026-12-09
 demolition_cycles_count: 1
 version_history:
+  - version: 2.0
+    date: 2026-12-09
+    notes: "Frozen dall'autore dopo integrate ciclo 1 (check freeze superati, nessun ACT NOW)"
   - version: 2.0
     date: 2026-12-09
     hardening: cycle
